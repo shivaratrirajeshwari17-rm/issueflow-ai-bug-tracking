@@ -55,3 +55,10 @@
 - **Alternatives:** Store both tokens in localStorage or keep only server cookies.
 - **Reason:** Memory reduces XSS exposure for the access token, while HttpOnly cookies protect the refresh token from JavaScript.
 - **Trade-off:** A page reload requires refresh; CSRF and reuse-detection hardening continue in security phases.
+
+## Verification decision: temporary MongoDB verification
+
+- **Choice:** Use `mongodb-memory-server` for actual database and persistence verification until Docker or `mongod` is available.
+- **Alternatives:** Claim a connection to a not-running MongoDB or require a paid Atlas instance.
+- **Reason:** It gives an actual temporary MongoDB process and exercises Mongoose models without fabricating persistence.
+- **Trade-off:** Data does not persist between runs and does not replace persistent/local or Atlas deployment testing.

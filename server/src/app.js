@@ -1,5 +1,6 @@
 import express from "express";
 import crypto from "crypto";
+import mongoose from "mongoose";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
@@ -43,14 +44,13 @@ export function createApp() {
       status: "ok",
       service: "express",
       dependencies: {
-        mongodb: "not-connected"
+        mongodb: mongoose.connection.readyState === 1 ? "connected" : "not-connected"
       },
       timestamp: new Date().toISOString()
     });
-
-    app.use(notFound);
-    app.use(errorHandler);
   });
 
+  app.use(notFound);
+  app.use(errorHandler);
   return app;
 }

@@ -7,6 +7,18 @@ export const api = axios.create({
 
 let refreshPromise = null;
 
+function csrfHeaders() {
+  const match = document.cookie.match(/(?:^|;\s*)csrfToken=([^;]*)/);
+  return match ? { "X-CSRF-Token": decodeURIComponent(match[1]) } : {};
+}
+
+api.interceptors.request.use((config) => {
+  if (["post", "put", "patch", "delete"].includes(config.method?.toLower?.())) {
+    config.headers = { ...csrfHeaders(), ...config.headers };
+  }
+  return config;
+});
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {

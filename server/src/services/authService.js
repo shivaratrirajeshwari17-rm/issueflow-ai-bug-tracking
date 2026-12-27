@@ -59,17 +59,25 @@ async function issueSession(user) {
 export async function rotateRefresh(rawToken) {
   if (!rawToken) throw { status: 401, code: "UNAUTHENTICATED", message: "Refresh token required" };
   const record = await RefreshToken.findOne({ tokenHash: hashToken(rawToken) });
-  if (!record || record.revokedAt || record.expiresAt <= new Date()) {
+  if (!record) {
     throw { status: 401, code: "INVALID_REFRESH", message: "Refresh token is invalid" };
   }
+  if (record.revokedAt || record.expiresAt <= new Date()) {
+    await RefreshToken.updateMany(
+      { familyId: record.familyId, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+    throw { status: 401, code: "REFRESH_REUSE_DETECTED", message: "Refresh-token reuse detected" };
+  }
 
-  record.revokedAt = new Date();
-  await record.save();
   const user = await User.findById(record.userId);
   if (!user || !user.isActive) throw { status: 401, code: "UNAUTHENTICATED", message: "User is inactive" };
 
   const accessToken = jwt.sign({ sub: user.id, role: user.role }, env.accessSecret, { expiresIn: "15m" });
   const refreshToken = crypto.randomBytes(48).toString("hex");
+  record.revokedAt = new Date();
+  record.replacedByTokenHash = hashToken(refreshToken);
+  await record.save();
   await RefreshToken.create({
     userId: user.id,
     tokenHash: hashToken(refreshToken),
@@ -81,9 +89,12 @@ export async function rotateRefresh(rawToken) {
 
 export async function logout(rawToken) {
   if (rawToken) {
-    await RefreshToken.updateMany(
-      { tokenHash: hashToken(rawToken) },
-      { $set: { revokedAt: new Date() } }
-    );
+    const record = await RefreshToken.findOne({ tokenHash: hashToken(rawToken) });
+    if (record) {
+      await RefreshToken.updateMany(
+        { familyId: record.familyId, revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      );
+    }
   }
 }

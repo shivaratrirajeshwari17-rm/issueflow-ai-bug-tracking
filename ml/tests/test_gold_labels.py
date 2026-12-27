@@ -15,3 +15,10 @@ def test_gold_set_is_complete():
     assert frame["category"].map(lambda value: value in CATEGORIES).all()
     assert frame["severity"].map(lambda value: value in SEVERITIES).all()
     assert set(frame["category"].unique()) == CATEGORIES
+    reviewed = frame.set_index("source_id")
+    assert reviewed.loc[565, "category"] == "Authentication"
+    assert reviewed.loc[565, "severity"] == "critical"
+    assert reviewed.loc[289, "category"] == "Database"
+    assert reviewed.loc[289, "severity"] == "major"
+    assert reviewed.loc[534, "category"] == "Database"
+    assert reviewed.loc[534, "severity"] == "moderate"

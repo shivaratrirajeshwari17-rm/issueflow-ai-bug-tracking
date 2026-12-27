@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { login, logout, publicUser, register, rotateRefresh } from "../services/authService.js";
 import { requireAuth } from "../middleware/auth.js";
+import { requireCsrf, requireSameOrigin, setCsrfCookie } from "../middleware/security.js";
 
 const router = Router();
 const credentialsSchema = z.object({
@@ -12,40 +13,49 @@ const registerSchema = credentialsSchema.extend({
   name: z.string().trim().min(2).max(100)
 });
 
+router.get("/csrf", requireSameOrigin, (_request, response) => {
+  setCsrfCookie(response);
+  response.json({ data: { csrf: "ready" } });
+});
+
 function validate(schema, body) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) throw { status: 400, code: "VALIDATION_ERROR", message: "Invalid request", details: parsed.error.issues };
   return parsed.data;
 }
 
-router.post("/register", async (request, response, next) => {
+router.post("/register", requireSameOrigin, async (request, response, next) => {
   try {
     const session = await register(validate(registerSchema, request.body));
     response.cookie("refreshToken", session.refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", maxAge: 7 * 24 * 60 * 60 * 1000 });
+    setCsrfCookie(response);
     response.status(201).json({ data: { accessToken: session.accessToken, user: session.user } });
   } catch (error) { next(error); }
 });
 
-router.post("/login", async (request, response, next) => {
+router.post("/login", requireSameOrigin, async (request, response, next) => {
   try {
     const session = await login(validate(credentialsSchema, request.body));
     response.cookie("refreshToken", session.refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", maxAge: 7 * 24 * 60 * 60 * 1000 });
+    setCsrfCookie(response);
     response.json({ data: { accessToken: session.accessToken, user: session.user } });
   } catch (error) { next(error); }
 });
 
-router.post("/refresh", async (request, response, next) => {
+router.post("/refresh", requireSameOrigin, requireCsrf, async (request, response, next) => {
   try {
     const session = await rotateRefresh(request.cookies.refreshToken);
     response.cookie("refreshToken", session.refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", maxAge: 7 * 24 * 60 * 60 * 1000 });
+    setCsrfCookie(response);
     response.json({ data: { accessToken: session.accessToken, user: session.user } });
   } catch (error) { next(error); }
 });
 
-router.post("/logout", async (request, response, next) => {
+router.post("/logout", requireSameOrigin, requireCsrf, async (request, response, next) => {
   try {
     await logout(request.cookies.refreshToken);
     response.clearCookie("refreshToken");
+    response.clearCookie("csrfToken");
     response.json({ data: { loggedOut: true } });
   } catch (error) { next(error); }
 });

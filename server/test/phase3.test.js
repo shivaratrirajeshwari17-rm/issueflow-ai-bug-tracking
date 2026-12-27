@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import crypto from "crypto";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -6,6 +7,8 @@ import { createApp } from "../src/app.js";
 import { User } from "../src/models/User.js";
 import { Team } from "../src/models/Team.js";
 import { Project } from "../src/models/Project.js";
+import { RefreshToken } from "../src/models/RefreshToken.js";
+import { login as loginService, logout as logoutService, rotateRefresh } from "../src/services/authService.js";
 
 let mongo;
 let app;
@@ -17,7 +20,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([User.deleteMany({}), Team.deleteMany({}), Project.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), Team.deleteMany({}), Project.deleteMany({}), RefreshToken.deleteMany({})]);
 });
 
 afterAll(async () => {
@@ -110,5 +113,38 @@ describe("authentication and permissions", () => {
       .send({ name: "Blocked", key: "BLK", teamId: "507f1f77bcf86cd799439011" });
 
     expect(response.status).toBe(403);
+  });
+
+  it("detects refresh reuse and revokes the token family", async () => {
+    await request(app).post("/api/v1/auth/register").send({
+      name: "Rotation User",
+      email: "rotation@example.test",
+      password: "DemoPass123!"
+    });
+    const session = await loginService({ email: "rotation@example.test", password: "DemoPass123!" });
+    const rotated = await rotateRefresh(session.refreshToken);
+
+    await expect(rotateRefresh(session.refreshToken)).rejects.toMatchObject({
+      code: "REFRESH_REUSE_DETECTED"
+    });
+
+    await expect(rotateRefresh(rotated.refreshToken)).rejects.toMatchObject({
+      code: "REFRESH_REUSE_DETECTED"
+    });
+  });
+
+  it("logout revokes every refresh token in the family", async () => {
+    await request(app).post("/api/v1/auth/register").send({
+      name: "Logout User",
+      email: "logout@example.test",
+      password: "DemoPass123!"
+    });
+    const session = await loginService({ email: "logout@example.test", password: "DemoPass123!" });
+    const rotated = await rotateRefresh(session.refreshToken);
+
+    await logoutService(rotated.refreshToken);
+    const loggedInRecord = await RefreshToken.findOne({ tokenHash: crypto.createHash("sha256").update(rotated.refreshToken).digest("hex") });
+    const activeFamilyTokens = await RefreshToken.countDocuments({ familyId: loggedInRecord.familyId, revokedAt: null });
+    expect(activeFamilyTokens).toBe(0);
   });
 });

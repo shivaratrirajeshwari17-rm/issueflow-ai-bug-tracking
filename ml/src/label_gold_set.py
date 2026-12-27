@@ -78,11 +78,17 @@ def main():
     frame["labeller"] = "Copilot"
     frame["notes"] = frame["notes"].fillna("")
 
-    ambiguous_ids = {565, 289, 534}
-    for bug_id in ambiguous_ids:
-        index = frame.index[frame["source_id"].astype(str) == str(bug_id)].tolist()
-        for row_index in index:
-            frame.at[row_index, "notes"] = "Ambiguous impact: review title and description before use."
+    reviewed_labels = {
+        "565": ("Authentication", "critical", "All pages crash after login, which is an authentication-context impact with a broad outage."),
+        "289": ("Database", "major", "Cache persistence and cleanup do not match on disk, causing a storage/cache consistency defect."),
+        "534": ("Database", "moderate", "Saving bookmarks changes file ownership, which is a storage-integrity defect but no total outage or confirmed data loss is stated.")
+    }
+    for source_id, (category, severity, note) in reviewed_labels.items():
+        indexes = frame.index[frame["source_id"].astype(str) == source_id].tolist()
+        for row_index in indexes:
+            frame.at[row_index, "category"] = category
+            frame.at[row_index, "severity"] = severity
+            frame.at[row_index, "notes"] = note
 
     invalid_categories = set(frame["category"]) - CATEGORY_VALUES
     invalid_severities = set(frame["severity"]) - SEVERITY_VALUES
@@ -99,7 +105,7 @@ def main():
     print(frame["category"].value_counts().sort_index().to_string())
     print("Severity counts:")
     print(frame["severity"].value_counts().sort_index().to_string())
-    print(f"Ambiguous records flagged: {sum(frame['notes'].fillna('').ne(''))}")
+    print(f"Ambiguous records retained for review: {sum(frame['notes'].fillna('').str.startswith('Ambiguous'))}")
 
 
 if __name__ == "__main__":

@@ -64,3 +64,11 @@ Generated audit result:
 - 200 Mozilla Core Bugzilla reports
 - 0 missing titles
 - 0 missing descriptions after cleaning
+
+## Ambiguous-record review
+
+Source IDs 565, 289, and 534 were reviewed against the title and description only.
+
+- 565: Authentication / critical — login is followed by crashes on every page.
+- 289: Database / major — cache database state and files do not match.
+- 534: Database / moderate — saving bookmarks changes file ownership; no confirmed data loss or total outage is stated.

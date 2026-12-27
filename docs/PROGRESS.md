@@ -309,3 +309,50 @@ Status: complete, pending final validation/author approval
    Answer: Team and project routes inspect ownership and team membership on the server instead of relying on hidden UI controls.
 3. **Why avoid parallel refresh loops?**
    Answer: A shared refresh promise ensures one token rotation and one retry cycle under concurrent 401 responses.
+
+## Verification update
+
+Status: Phase 2 gold-set review, MongoDB persistence, security hardening, and complete local validation executed
+
+### Ambiguous gold records
+
+- Source 565: Authentication / critical — login is followed by crashes on every page.
+- Source 289: Database / major — cache database state differs from cache files.
+- Source 534: Database / moderate — saving bookmarks changes file ownership; no confirmed data loss or complete outage is stated.
+- Retained ambiguity count: 0.
+- Gold validation: 300 records, 300 valid category labels, 300 valid severity labels.
+
+### MongoDB verification
+
+- Verified with `mongodb-memory-server` because Docker and a local `mongod` executable are unavailable.
+- In-memory MongoDB connection reached `readyState=1`.
+- Registration/login logic and Mongoose persistence were exercised.
+- Verified counts: 4 users, 1 team, 1 project.
+- Verified user, team, project, and login persistence.
+- This is a real temporary MongoDB instance but not a persistent Atlas/local server.
+
+### Security hardening
+
+- Added origin/referer checks for authenticated cookie mutations in production.
+- Added sameSite/secure cookie settings and a readable CSRF cookie plus `X-CSRF-Token` Axios headers.
+- Added refresh-token family and `replacedByTokenHash` fields.
+- A reused revoked refresh token revokes every unrevoked token in the family.
+- Logout revokes every token in the active refresh family.
+- Added tests for reuse detection and logout family invalidation.
+
+### Validation results
+
+- Node backend: 8 tests passed.
+- React frontend: 1 test passed.
+- ML/gold-set: 3 tests passed.
+- Python combined smoke run: 5 tests passed.
+- Frontend production build: passed.
+- Node lint: passed with no warnings or errors.
+- Frontend production build: passed after resolving provider/module naming.
+- MongoDB verification script: passed.
+
+### Remaining limitations
+
+- Docker Desktop/CLI and `mongod` are not installed or unavailable on `PATH`.
+- MongoDB Atlas or a persistent local MongoDB instance is needed for the seed script and production-style persistent testing.
+- Human review is complete for the three previously ambiguous records; no remaining ambiguous gold records are retained.

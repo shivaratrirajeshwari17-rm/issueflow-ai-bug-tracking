@@ -44,3 +44,13 @@ uvicorn app.main:app --app-dir ai-service --host 127.0.0.1 --port 8000 --reload
 ## Environment
 
 Copy `.env.example` to `.env` and replace placeholder secrets. Never commit `.env`.
+
+## MongoDB verification
+
+MongoDB is required for persistent application startup:
+
+- Local Docker: run `docker compose up mongodb`
+- Existing MongoDB: set `MONGODB_URI`
+- Temporary isolated verification: `npm run verify-db --workspace @issueflow/server`
+
+The temporary verification uses `mongodb-memory-server` and does not replace a persistent MongoDB instance.
