@@ -18,7 +18,9 @@ export default [
       parserOptions: { ecmaFeatures: { jsx: true }, sourceType: "module" }
     },
     plugins: { "react-refresh": reactRefresh },
+    settings: { react: { version: "19.3" } },
     rules: {
+      "react/prop-types": "off",
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }]
     }
   }

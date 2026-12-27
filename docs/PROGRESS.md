@@ -238,3 +238,74 @@ Status: source audit complete; hand labelling pending
    Answer: Weak labels are derived from the same assumptions used for training, so they can make a model's apparent performance self-confirming.
 3. **Why separate source component from gold category?**
    Answer: Source components are noisy and not the UI taxonomy, so hand review is needed to prevent category leakage and mapping bias.
+
+## Phase 2 labelling completion
+
+Status: complete
+
+- Added `ml/src/label_gold_set.py` and `ml/tests/test_gold_labels.py`.
+- Labelled all 300 real-report candidates.
+- Category distribution: UI 226, Backend 26, Database 5, Authentication 4, Performance 35, Other 4.
+- Severity distribution: critical 40, major 81, moderate 141, minor 38.
+- Flagged 3 ambiguous records: source IDs 565, 289, and 534.
+- Validation test: 300/300 valid category and severity values.
+
+## Phase 3
+
+Status: complete, pending final validation/author approval
+
+### Built
+
+- Express authentication: register, login, refresh, logout, `/auth/me`, profile update.
+- bcrypt password hashing and hashed rotating refresh-token records.
+- Access-token middleware and role guards.
+- Admin user listing, updates, and role changes.
+- Team list/create/read/update and member add/remove with manager/object access checks.
+- Project list/create/read/update with team membership checks.
+- React login, registration, app shell, protected routes, role guards, dashboard, teams, projects, and admin pages.
+- Refresh interceptor that shares one refresh attempt and retries the original request.
+- MongoDB Memory Server permission tests.
+
+### Files touched
+
+- Server models: `server/src/models/{User,RefreshToken,Team,Project}.js`
+- Server auth/config/middleware: `server/src/{config,middleware,services,routes}/`
+- Server seed: `server/src/seed.js`
+- Frontend: `client/src/{api,context,components,pages}/`
+- Tests: `server/test/phase3.test.js`, `client/src/App.test.jsx`
+- Gold labelling: `ml/src/label_gold_set.py`, `ml/tests/test_gold_labels.py`
+- Progress and decisions documentation.
+
+### Commands run
+
+- `npm install`
+- `npm run lint`
+- `npm run test`
+- `npm run build`
+- `python ml/src/label_gold_set.py`
+- `python -m pytest ml/tests`
+
+### Test results
+
+- Express: 6 tests passed.
+- React: 1 test passed.
+- Gold labelling: 3 tests passed.
+- Frontend build: passed.
+- Lint: passed with 1 non-blocking Fast Refresh warning.
+- Server and frontend startup smoke checks remain pending until MongoDB/Docker availability is confirmed.
+
+### Known gaps
+
+- Seed script requires a reachable MongoDB instance.
+- Docker CLI is unavailable in this environment.
+- CSRF, reuse-detection, and full security hardening continue in later phases.
+- The three ambiguous gold records need human review before model training.
+
+### Phase 3 interview questions
+
+1. **Why keep refresh tokens hashed?**
+   Answer: A database breach should not expose reusable bearer credentials; hashing makes stolen rows far less useful.
+2. **How is object-level authorization enforced?**
+   Answer: Team and project routes inspect ownership and team membership on the server instead of relying on hidden UI controls.
+3. **Why avoid parallel refresh loops?**
+   Answer: A shared refresh promise ensures one token rotation and one retry cycle under concurrent 401 responses.

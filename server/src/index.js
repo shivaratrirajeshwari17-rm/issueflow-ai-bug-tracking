@@ -1,8 +1,15 @@
 import { createApp } from "./app.js";
+import mongoose from "mongoose";
+import { env } from "./config/env.js";
 
-const port = Number(process.env.PORT || 4000);
+const port = env.port;
 const app = createApp();
 
-app.listen(port, "0.0.0.0", () => {
-  console.log(`IssueFlow Express listening on port ${port}`);
+mongoose.connect(env.mongoUri).then(() => {
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`IssueFlow Express listening on port ${port}`);
+  });
+}).catch(() => {
+  console.error("MongoDB connection failed");
+  process.exit(1);
 });

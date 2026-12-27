@@ -48,3 +48,10 @@
 - **Alternatives:** Commit a small labelled CSV or commit full datasets.
 - **Reason:** The specification prohibits committing datasets or large model files, and gold labels require manual review.
 - **Trade-off:** A new clone must rerun source retrieval and the gold-set builder before Phase 5.
+
+## Phase 3 decision: in-memory browser session state
+
+- **Choice:** Keep the access token in React memory and the refresh token in an HttpOnly SameSite cookie.
+- **Alternatives:** Store both tokens in localStorage or keep only server cookies.
+- **Reason:** Memory reduces XSS exposure for the access token, while HttpOnly cookies protect the refresh token from JavaScript.
+- **Trade-off:** A page reload requires refresh; CSRF and reuse-detection hardening continue in security phases.

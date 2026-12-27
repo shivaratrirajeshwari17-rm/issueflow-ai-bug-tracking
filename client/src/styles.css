@@ -13,3 +13,50 @@ main {
   margin: 10vh auto;
   padding: 2rem;
 }
+
+.auth-page {
+  max-width: 24rem;
+}
+
+.card,
+.page {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: white;
+  padding: 1.25rem;
+}
+
+.auth-page label {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+}
+
+.auth-page input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.65rem;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem 2rem;
+  background: #111827;
+  color: white;
+}
+
+.app-header nav {
+  display: flex;
+  gap: 1rem;
+  margin-right: auto;
+}
+
+.app-header a {
+  color: white;
+}
+
+.error {
+  color: #b91c1c;
+}
