@@ -54,3 +54,19 @@ MongoDB is required for persistent application startup:
 - Temporary isolated verification: `npm run verify-db --workspace @issueflow/server`
 
 The temporary verification uses `mongodb-memory-server` and does not replace a persistent MongoDB instance.
+
+## Phase 5 training
+
+Run all comparisons and reports with the project virtual environment:
+
+```powershell
+.\\.venv\\Scripts\\python.exe ml/src/train_evaluate.py category
+.\\.venv\\Scripts\\python.exe ml/src/train_evaluate.py severity
+.\\.venv\\Scripts\\python.exe ml/src/train_evaluate.py severity --exclude-normal
+.\\.venv\\Scripts\\python.exe ml/src/evaluate_embeddings.py category
+.\\.venv\\Scripts\\python.exe ml/src/evaluate_embeddings.py severity
+.\\.venv\\Scripts\\python.exe ml/src/choose_threshold.py category
+.\\.venv\\Scripts\\python.exe ml/src/choose_threshold.py severity
+.\\.venv\\Scripts\\python.exe ml/src/reliability.py category
+.\\.venv\\Scripts\\python.exe ml/src/reliability.py severity
+```

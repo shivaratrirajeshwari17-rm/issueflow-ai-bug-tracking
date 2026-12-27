@@ -1,0 +1,14 @@
+{
+  "threshold": 0.05,
+  "coverage": 1.0,
+  "macro_f1": 1.0,
+  "rule": "below threshold, show needs triage",
+  "validation_rows": 160,
+  "labels": [
+    "Authentication",
+    "Backend",
+    "Database",
+    "Performance",
+    "UI"
+  ]
+}

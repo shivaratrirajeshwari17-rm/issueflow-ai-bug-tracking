@@ -1,0 +1,13 @@
+{
+  "threshold": 0.55,
+  "coverage": 0.86875,
+  "macro_f1": 1.0,
+  "rule": "below threshold, show needs triage",
+  "validation_rows": 160,
+  "labels": [
+    "critical",
+    "major",
+    "minor",
+    "moderate"
+  ]
+}

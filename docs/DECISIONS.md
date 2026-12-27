@@ -69,3 +69,17 @@
 - **Alternatives:** Put workflow rules in controllers or hide invalid transitions only in the UI.
 - **Reason:** Central rules ensure every HTTP caller receives identical authorization and 409 behavior.
 - **Trade-off:** The table must be extended carefully whenever a status or role workflow changes.
+
+## Phase 5 decision: gold set remains separate from weak training
+
+- **Choice:** Exclude all 300 gold source IDs from weak training and evaluate on fixed hand-labelled rows once.
+- **Alternatives:** Train and evaluate on the same rows or use weak labels for the test set.
+- **Reason:** It prevents component/keyword mapping leakage and keeps the gold set independent.
+- **Trade-off:** Training has less data and weak labels may not transfer exactly to the gold taxonomy.
+
+## Phase 5 decision: report normal-label exclusion
+
+- **Choice:** Compare severity with and without Bugzilla `normal` labels rather than silently treating normal as a severity.
+- **Alternatives:** Map normal directly to moderate or exclude it without reporting effects.
+- **Reason:** The source severity convention is noisy and exclusion materially changes training sample size.
+- **Trade-off:** Excluding normal leaves too little data for a reliable replacement model.

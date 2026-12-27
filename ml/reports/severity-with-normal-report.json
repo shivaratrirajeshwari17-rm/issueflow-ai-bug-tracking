@@ -1,0 +1,271 @@
+{
+  "task": "severity",
+  "exclude_normal": false,
+  "training_rows": 797,
+  "validation_rows": 160,
+  "gold_test_rows": 300,
+  "labels": [
+    "critical",
+    "major",
+    "minor",
+    "moderate"
+  ],
+  "class_distribution_training": {
+    "moderate": 595,
+    "major": 110,
+    "critical": 49,
+    "minor": 43
+  },
+  "class_distribution_gold_test": {
+    "moderate": 142,
+    "major": 81,
+    "critical": 39,
+    "minor": 38
+  },
+  "results": [
+    {
+      "name": "majority",
+      "fit_ms": 224.27,
+      "validation_macro_f1": 0.21223,
+      "test_accuracy": 0.473333,
+      "test_macro_f1": 0.160633,
+      "test_weighted_f1": 0.304133,
+      "per_class": {
+        "critical": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 39.0
+        },
+        "major": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 81.0
+        },
+        "minor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 38.0
+        },
+        "moderate": {
+          "precision": 0.47333333333333333,
+          "recall": 1.0,
+          "f1-score": 0.6425339366515838,
+          "support": 142.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          39
+        ],
+        [
+          0,
+          0,
+          0,
+          81
+        ],
+        [
+          0,
+          0,
+          0,
+          38
+        ],
+        [
+          0,
+          0,
+          0,
+          142
+        ]
+      ]
+    },
+    {
+      "name": "tfidf-logistic-regression",
+      "fit_ms": 7979.4,
+      "validation_macro_f1": 0.321261,
+      "test_accuracy": 0.526667,
+      "test_macro_f1": 0.310516,
+      "test_weighted_f1": 0.410607,
+      "per_class": {
+        "critical": {
+          "precision": 1.0,
+          "recall": 0.28205128205128205,
+          "f1-score": 0.44,
+          "support": 39.0
+        },
+        "major": {
+          "precision": 0.5,
+          "recall": 0.07407407407407407,
+          "f1-score": 0.12903225806451613,
+          "support": 81.0
+        },
+        "minor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 38.0
+        },
+        "moderate": {
+          "precision": 0.5090252707581228,
+          "recall": 0.9929577464788732,
+          "f1-score": 0.6730310262529833,
+          "support": 142.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          11,
+          5,
+          0,
+          23
+        ],
+        [
+          0,
+          6,
+          0,
+          75
+        ],
+        [
+          0,
+          0,
+          0,
+          38
+        ],
+        [
+          0,
+          1,
+          0,
+          141
+        ]
+      ]
+    },
+    {
+      "name": "tfidf-linear-svm-calibrated",
+      "fit_ms": 6810.34,
+      "validation_macro_f1": 0.283136,
+      "test_accuracy": 0.5,
+      "test_macro_f1": 0.246083,
+      "test_weighted_f1": 0.356525,
+      "per_class": {
+        "critical": {
+          "precision": 1.0,
+          "recall": 0.1794871794871795,
+          "f1-score": 0.30434782608695654,
+          "support": 39.0
+        },
+        "major": {
+          "precision": 0.5,
+          "recall": 0.012345679012345678,
+          "f1-score": 0.024096385542168676,
+          "support": 81.0
+        },
+        "minor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 38.0
+        },
+        "moderate": {
+          "precision": 0.4879725085910653,
+          "recall": 1.0,
+          "f1-score": 0.6558891454965358,
+          "support": 142.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          7,
+          1,
+          0,
+          31
+        ],
+        [
+          0,
+          1,
+          0,
+          80
+        ],
+        [
+          0,
+          0,
+          0,
+          38
+        ],
+        [
+          0,
+          0,
+          0,
+          142
+        ]
+      ]
+    },
+    {
+      "name": "tfidf-complement-naive-bayes",
+      "fit_ms": 2966.35,
+      "validation_macro_f1": 0.267234,
+      "test_accuracy": 0.506667,
+      "test_macro_f1": 0.264199,
+      "test_weighted_f1": 0.366508,
+      "per_class": {
+        "critical": {
+          "precision": 1.0,
+          "recall": 0.23076923076923078,
+          "f1-score": 0.375,
+          "support": 39.0
+        },
+        "major": {
+          "precision": 1.0,
+          "recall": 0.012345679012345678,
+          "f1-score": 0.024390243902439025,
+          "support": 81.0
+        },
+        "minor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 38.0
+        },
+        "moderate": {
+          "precision": 0.4896551724137931,
+          "recall": 1.0,
+          "f1-score": 0.6574074074074074,
+          "support": 142.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          9,
+          0,
+          0,
+          30
+        ],
+        [
+          0,
+          1,
+          0,
+          80
+        ],
+        [
+          0,
+          0,
+          0,
+          38
+        ],
+        [
+          0,
+          0,
+          0,
+          142
+        ]
+      ]
+    }
+  ],
+  "selected_by_validation_macro_f1": "tfidf-logistic-regression",
+  "python": "3.14.6",
+  "sklearn": "1.10.0",
+  "data_hash": "455c10e5e5d87f09097747a750cc944468b65efd15dcd684640cd9e097b6b887"
+}

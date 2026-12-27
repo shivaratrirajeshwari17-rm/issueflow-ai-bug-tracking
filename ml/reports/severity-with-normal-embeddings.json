@@ -1,0 +1,62 @@
+{
+  "name": "sentence-embeddings-logistic-regression",
+  "model": "all-MiniLM-L6-v2",
+  "embedding_dimensions": 384,
+  "fit_ms": 221.97,
+  "validation_macro_f1": 0.373672,
+  "test_accuracy": 0.453333,
+  "test_macro_f1": 0.41541,
+  "test_weighted_f1": 0.448391,
+  "per_class": {
+    "critical": {
+      "precision": 0.5405405405405406,
+      "recall": 0.5128205128205128,
+      "f1-score": 0.5263157894736842,
+      "support": 39.0
+    },
+    "major": {
+      "precision": 0.3157894736842105,
+      "recall": 0.2222222222222222,
+      "f1-score": 0.2608695652173913,
+      "support": 81.0
+    },
+    "minor": {
+      "precision": 0.2545454545454545,
+      "recall": 0.3684210526315789,
+      "f1-score": 0.3010752688172043,
+      "support": 38.0
+    },
+    "moderate": {
+      "precision": 0.5562913907284768,
+      "recall": 0.5915492957746479,
+      "f1-score": 0.5733788395904437,
+      "support": 142.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      20,
+      12,
+      2,
+      5
+    ],
+    [
+      6,
+      18,
+      13,
+      44
+    ],
+    [
+      1,
+      5,
+      14,
+      18
+    ],
+    [
+      10,
+      22,
+      26,
+      84
+    ]
+  ]
+}

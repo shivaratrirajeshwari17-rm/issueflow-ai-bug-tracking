@@ -13,5 +13,7 @@ coverage/
 .DS_Store
 ai-service/artifacts/*
 !ai-service/artifacts/.gitkeep
+ml/artifacts/*
+!ml/artifacts/.gitkeep
 ml/data/*
 !ml/data/README.md

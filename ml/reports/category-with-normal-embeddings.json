@@ -1,0 +1,98 @@
+{
+  "name": "sentence-embeddings-logistic-regression",
+  "model": "all-MiniLM-L6-v2",
+  "embedding_dimensions": 384,
+  "fit_ms": 443.34,
+  "validation_macro_f1": 0.381803,
+  "test_accuracy": 0.553333,
+  "test_macro_f1": 0.318122,
+  "test_weighted_f1": 0.611736,
+  "per_class": {
+    "Authentication": {
+      "precision": 0.25,
+      "recall": 0.5,
+      "f1-score": 0.3333333333333333,
+      "support": 4.0
+    },
+    "Backend": {
+      "precision": 0.15841584158415842,
+      "recall": 0.6153846153846154,
+      "f1-score": 0.25196850393700787,
+      "support": 26.0
+    },
+    "Database": {
+      "precision": 0.5,
+      "recall": 0.2,
+      "f1-score": 0.2857142857142857,
+      "support": 5.0
+    },
+    "Other": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 4.0
+    },
+    "Performance": {
+      "precision": 0.2926829268292683,
+      "recall": 0.34285714285714286,
+      "f1-score": 0.3157894736842105,
+      "support": 35.0
+    },
+    "UI": {
+      "precision": 0.9121621621621622,
+      "recall": 0.5973451327433629,
+      "f1-score": 0.7219251336898396,
+      "support": 226.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      16,
+      0,
+      0,
+      5,
+      5
+    ],
+    [
+      0,
+      2,
+      1,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      0,
+      1,
+      1
+    ],
+    [
+      0,
+      18,
+      0,
+      0,
+      12,
+      5
+    ],
+    [
+      6,
+      63,
+      1,
+      0,
+      21,
+      135
+    ]
+  ]
+}

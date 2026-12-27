@@ -1,0 +1,420 @@
+{
+  "task": "category",
+  "exclude_normal": false,
+  "training_rows": 800,
+  "validation_rows": 160,
+  "gold_test_rows": 300,
+  "labels": [
+    "Authentication",
+    "Backend",
+    "Database",
+    "Other",
+    "Performance",
+    "UI"
+  ],
+  "class_distribution_training": {
+    "UI": 646,
+    "Performance": 105,
+    "Backend": 23,
+    "Authentication": 14,
+    "Database": 12
+  },
+  "class_distribution_gold_test": {
+    "UI": 226,
+    "Performance": 35,
+    "Backend": 26,
+    "Database": 5,
+    "Other": 4,
+    "Authentication": 4
+  },
+  "results": [
+    {
+      "name": "majority",
+      "fit_ms": 36.17,
+      "validation_macro_f1": 0.184512,
+      "test_accuracy": 0.753333,
+      "test_macro_f1": 0.143219,
+      "test_weighted_f1": 0.647351,
+      "per_class": {
+        "Authentication": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 4.0
+        },
+        "Backend": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 26.0
+        },
+        "Database": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 5.0
+        },
+        "Other": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 4.0
+        },
+        "Performance": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 35.0
+        },
+        "UI": {
+          "precision": 0.7533333333333333,
+          "recall": 1.0,
+          "f1-score": 0.8593155893536122,
+          "support": 226.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          26
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          35
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          226
+        ]
+      ]
+    },
+    {
+      "name": "tfidf-logistic-regression",
+      "fit_ms": 8506.55,
+      "validation_macro_f1": 0.298331,
+      "test_accuracy": 0.813333,
+      "test_macro_f1": 0.26217,
+      "test_weighted_f1": 0.754324,
+      "per_class": {
+        "Authentication": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 4.0
+        },
+        "Backend": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 26.0
+        },
+        "Database": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 5.0
+        },
+        "Other": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 4.0
+        },
+        "Performance": {
+          "precision": 0.696969696969697,
+          "recall": 0.6571428571428571,
+          "f1-score": 0.6764705882352942,
+          "support": 35.0
+        },
+        "UI": {
+          "precision": 0.8277153558052435,
+          "recall": 0.9778761061946902,
+          "f1-score": 0.896551724137931,
+          "support": 226.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3,
+          23
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          23,
+          12
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          5,
+          221
+        ]
+      ]
+    },
+    {
+      "name": "tfidf-linear-svm-calibrated",
+      "fit_ms": 9717.5,
+      "validation_macro_f1": 0.500989,
+      "test_accuracy": 0.793333,
+      "test_macro_f1": 0.358904,
+      "test_weighted_f1": 0.748565,
+      "per_class": {
+        "Authentication": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1-score": 0.6666666666666666,
+          "support": 4.0
+        },
+        "Backend": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 26.0
+        },
+        "Database": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 5.0
+        },
+        "Other": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 4.0
+        },
+        "Performance": {
+          "precision": 0.5476190476190477,
+          "recall": 0.6571428571428571,
+          "f1-score": 0.5974025974025974,
+          "support": 35.0
+        },
+        "UI": {
+          "precision": 0.841897233201581,
+          "recall": 0.9424778761061947,
+          "f1-score": 0.8893528183716075,
+          "support": 226.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          2,
+          0,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6,
+          20
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          23,
+          11
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          11,
+          213
+        ]
+      ]
+    },
+    {
+      "name": "tfidf-complement-naive-bayes",
+      "fit_ms": 2597.55,
+      "validation_macro_f1": 0.184512,
+      "test_accuracy": 0.753333,
+      "test_macro_f1": 0.143219,
+      "test_weighted_f1": 0.647351,
+      "per_class": {
+        "Authentication": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 4.0
+        },
+        "Backend": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 26.0
+        },
+        "Database": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 5.0
+        },
+        "Other": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 4.0
+        },
+        "Performance": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 35.0
+        },
+        "UI": {
+          "precision": 0.7533333333333333,
+          "recall": 1.0,
+          "f1-score": 0.8593155893536122,
+          "support": 226.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          26
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          35
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          226
+        ]
+      ]
+    }
+  ],
+  "selected_by_validation_macro_f1": "tfidf-linear-svm-calibrated",
+  "python": "3.14.6",
+  "sklearn": "1.10.0",
+  "data_hash": "b8725e1fb6e33bb42268ee8de53d52cba607eab994e58292e30b66c74040336f"
+}

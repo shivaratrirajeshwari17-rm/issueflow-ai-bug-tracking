@@ -395,3 +395,63 @@ Status: complete
    Answer: A database `findOneAndUpdate` increment assigns unique keys under concurrent requests without a separate key-generation service.
 3. **Why include optimistic concurrency?**
    Answer: A bug version prevents stale clients from overwriting changes made after the client loaded the bug.
+
+## Phase 5
+
+Status: complete
+
+### Built
+
+- Shared text preprocessing for training and later inference.
+- Weak category and severity label preparation with gold-ID exclusion.
+- Majority, TF-IDF Logistic Regression, calibrated Linear SVM, Complement Naive Bayes, and embedding comparisons.
+- Category/severity artifacts and metadata for the validation-selected TF-IDF models.
+- Validation-selected confidence thresholds.
+- Reliability plots and JSON.
+- Transparent priority rule.
+- Fixed 300-row gold test set separation.
+
+### Real category result
+
+- Calibrated Linear SVM selected by validation macro-F1: 0.500989.
+- Gold test accuracy: 0.793333.
+- Gold test macro-F1: 0.358904.
+- Gold test weighted-F1: 0.748565.
+
+### Real severity result
+
+- TF-IDF Logistic Regression selected with normal labels included by validation macro-F1: 0.321261.
+- Gold test accuracy: 0.526667.
+- Gold test macro-F1: 0.310516.
+- Gold test weighted-F1: 0.410607.
+- Embedding model gold test macro-F1: 0.415410.
+
+Excluding normal left only 202 training rows and was not selected as a reliable replacement.
+
+### Commands run
+
+- `python ml/src/train_evaluate.py category`
+- `python ml/src/train_evaluate.py severity`
+- `python ml/src/train_evaluate.py severity --exclude-normal`
+- `python ml/src/evaluate_embeddings.py category`
+- `python ml/src/evaluate_embeddings.py severity`
+- `python ml/src/evaluate_embeddings.py severity --exclude-normal`
+- `python ml/src/choose_threshold.py category`
+- `python ml/src/choose_threshold.py severity`
+- `python ml/src/reliability.py category`
+- `python ml/src/reliability.py severity`
+- `python -m pytest ml/tests`
+
+### Test results
+
+- ML/gold tests: 7 passed.
+- No gold source ID appeared in weak category training.
+- Priority rules passed focused tests.
+- Preprocessing normalized markup and URLs in tests.
+
+### Known gaps
+
+- Rare category classes have insufficient support.
+- Public-source label quality limits transferability.
+- Priority remains rule-based.
+- Embedding classifiers are reported but are not saved as offline artifacts.
