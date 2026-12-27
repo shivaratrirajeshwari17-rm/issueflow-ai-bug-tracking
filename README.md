@@ -2,7 +2,7 @@
 
 IssueFlow is a bug-tracking application with AI-assisted category and severity suggestions and within-project duplicate retrieval. AI output is advisory; people retain control of bug status and duplicate decisions.
 
-> **Project status:** Core workflows, developer recommendations, and project-scoped analytics through Phase 9 are implemented. Duplicate-retrieval evaluation is incomplete because the available data has no verified duplicate pairs. Final security/documentation work and deployment remain; see [Progress](docs/PROGRESS.md).
+> **Project status:** Core workflows, developer recommendations, and project-scoped analytics through Phase 9 are implemented. Phase 10 is in progress: production startup now rejects missing, default, short, or reused secrets. Other security findings and deployment work remain; see [Progress](docs/PROGRESS.md).
 
 ## Features implemented
 
@@ -166,6 +166,7 @@ The analytics API and UI aggregate MongoDB records, scoped to projects visible t
 
 - Persistent MongoDB, Docker-based full-stack startup, clean-clone model setup, and production deployment have not been verified.
 - The model and raw-data files are local-only; a reproducible artifact/data distribution workflow remains needed.
+- Security review findings remain: Developer bug edits are broader than intended; Python dependency auditing flagged Pillow 13.0.0 and pytest 9.0.2; dependency audits are not yet in CI, and `docs/SECURITY.md` is not yet written.
 - Phases 10-11 (final security/documentation work and deployment) remain.
 - No project-level `LICENSE` file is present. Do not assume the repository code is licensed for redistribution. Dataset terms and attribution are tracked separately in [the data audit](docs/DATA_AUDIT.md).
 
@@ -178,7 +179,7 @@ npm run build
 .\.venv\Scripts\python.exe -m pytest ai-service\tests ml\tests
 ```
 
-At the Phase 9 validation, the backend had 29 passing tests, the frontend had 3, and the AI-service/ML suites had 14. Monorepo lint and the production build passed. See [the progress log](docs/PROGRESS.md) for phase-specific validation.
+At the latest validation, the backend had 32 passing tests, the frontend had 3, and the AI-service/ML suites had 14. Monorepo lint and the production build passed. See [the progress log](docs/PROGRESS.md) for phase-specific validation.
 
 ## Documentation
 
