@@ -1,7 +1,0 @@
-pyproject.toml
-issueflow_ml.egg-info/PKG-INFO
-issueflow_ml.egg-info/SOURCES.txt
-issueflow_ml.egg-info/dependency_links.txt
-issueflow_ml.egg-info/requires.txt
-issueflow_ml.egg-info/top_level.txt
-tests/test_smoke.py

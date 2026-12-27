@@ -1,9 +1,0 @@
-pyproject.toml
-app/__init__.py
-app/main.py
-issueflow_ai_service.egg-info/PKG-INFO
-issueflow_ai_service.egg-info/SOURCES.txt
-issueflow_ai_service.egg-info/dependency_links.txt
-issueflow_ai_service.egg-info/requires.txt
-issueflow_ai_service.egg-info/top_level.txt
-tests/test_health.py
