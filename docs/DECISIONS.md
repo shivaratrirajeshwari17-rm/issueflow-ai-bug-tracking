@@ -41,3 +41,10 @@
 - **Alternatives:** ESLint 10 or disabling the React Hooks plugin.
 - **Reason:** ESLint 10 was installed but `eslint-plugin-react-hooks@7.0.1` declared an incompatible peer range.
 - **Trade-off:** ESLint 9 is not the latest major, but it resolves the verified peer dependency conflict.
+
+## Phase 2 decision: keep gold-set files out of Git
+
+- **Choice:** Generate source downloads and the gold-set template under `ml/data/` and ignore raw data in Git.
+- **Alternatives:** Commit a small labelled CSV or commit full datasets.
+- **Reason:** The specification prohibits committing datasets or large model files, and gold labels require manual review.
+- **Trade-off:** A new clone must rerun source retrieval and the gold-set builder before Phase 5.

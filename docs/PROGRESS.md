@@ -183,3 +183,58 @@ Status: complete, pending author approval
    Answer: Health indicates process liveness; readiness indicates whether required dependencies are available and should be used for orchestration.
 3. **Why pin dependencies?**
    Answer: Pins and lockfiles make builds reproducible and reduce unintended changes across machines and CI.
+
+## Phase 2
+
+Status: source audit complete; hand labelling pending
+
+### Built
+
+- Audited candidate Eclipse, Mozilla, BugHub, and GitHub issue sources.
+- Verified Eclipse sample licence metadata and checksum.
+- Verified Mozilla Bugzilla REST API access.
+- Added category mapping and gold-labelling guideline.
+- Added a 300-report real-report gold-set builder.
+- Generated 300 candidates: 100 Eclipse and 200 Mozilla.
+
+### Files touched
+
+- `docs/DATA_AUDIT.md`
+- `docs/CATEGORY_MAPPING.md`
+- `docs/GOLD_LABEL_GUIDELINE.md`
+- `ml/data/README.md`
+- `ml/src/build_gold_set.py`
+- `ml/tests/test_gold_builder.py`
+- `.gitignore`
+- `docs/DECISIONS.md`
+
+### Commands run
+
+- Downloaded the 100-row Eclipse Zenodo sample.
+- Recorded Eclipse MD5 and SHA-256 checksums.
+- Queried Mozilla Bugzilla REST for 250 Core reports.
+- `python ml/src/build_gold_set.py`
+- Inspected gold-set source counts and missing fields.
+
+### Test results
+
+- Gold-set builder generated 300 rows.
+- 100 Eclipse rows and 200 Mozilla rows.
+- 0 missing titles and 0 missing descriptions after cleaning.
+- No model training or test-set evaluation was performed.
+
+### Known gaps
+
+- The author must manually label `ml/data/gold_set_template.csv`.
+- Gold-set class balance is not yet known.
+- Several source licences require final human verification before training use.
+- BugHub and the Hugging Face GitHub issue dataset are not approved until their underlying source licences are resolved.
+
+### Phase 2 interview questions
+
+1. **Why keep public bug data out of Git?**
+   Answer: It avoids committing potentially large data, personal information, unclear licences, and unnecessary repository history.
+2. **Why not evaluate against weak keyword labels?**
+   Answer: Weak labels are derived from the same assumptions used for training, so they can make a model's apparent performance self-confirming.
+3. **Why separate source component from gold category?**
+   Answer: Source components are noisy and not the UI taxonomy, so hand review is needed to prevent category leakage and mapping bias.
