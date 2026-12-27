@@ -16,6 +16,14 @@ import { getDeveloperRecommendations } from "../services/recommendationService.j
 const router = Router();
 router.use(requireAuth());
 
+const BUG_CONTENT_FIELDS = ["title", "description", "errorMessage", "stepsToReproduce", "expected", "actual", "environment"];
+const BUG_UPDATE_FIELDS_BY_ROLE = {
+  Admin: new Set([...BUG_CONTENT_FIELDS, "category", "severity", "priority", "duplicateOfId"]),
+  Manager: new Set([...BUG_CONTENT_FIELDS, "category", "severity", "priority", "duplicateOfId"]),
+  Reporter: new Set(BUG_CONTENT_FIELDS),
+  Developer: new Set(["category", "severity"])
+};
+
 const bugInputSchema = z.object({
   projectId: z.string(),
   title: z.string().trim().min(3).max(200),
@@ -166,10 +174,14 @@ router.patch("/:id", async (request, response, next) => {
     const bug = await Bug.findById(request.params.id);
     if (!bug) throw { status: 404, code: "NOT_FOUND", message: "Bug not found" };
     await ensureBugAccess(request, bug);
+    const allowedFields = BUG_UPDATE_FIELDS_BY_ROLE[request.user.role];
+    if (!allowedFields) throw { status: 403, code: "FORBIDDEN", message: "Bug access denied" };
     if (request.user.role === "Reporter" && (bug.status !== "open" || String(bug.reporterId) !== String(request.user.id))) {
       throw { status: 403, code: "FORBIDDEN", message: "Only the reporter can edit an untriaged bug" };
     }
-    if (!["Admin", "Manager", "Reporter", "Developer"].includes(request.user.role)) throw { status: 403, code: "FORBIDDEN", message: "Bug access denied" };
+    if (request.user.role === "Developer" && String(bug.assigneeId) !== String(request.user.id)) {
+      throw { status: 403, code: "FORBIDDEN", message: "Only the assigned developer can correct bug labels" };
+    }
     const schema = z.object({
       title: z.string().trim().min(3).max(200).optional(),
       description: z.string().trim().min(10).max(10000).optional(),
@@ -183,10 +195,14 @@ router.patch("/:id", async (request, response, next) => {
       priority: z.enum(["P0", "P1", "P2", "P3"]).optional(),
       version: z.number().int().optional(),
       duplicateOfId: z.string().nullable().optional()
-    }).refine((value) => !value.duplicateOfId || request.user.role === "Admin" || request.user.role === "Manager", { message: "Only managers can set duplicate targets" });
+    }).strict();
     const parsed = schema.safeParse(request.body);
     if (!parsed.success) throw { status: 400, code: "VALIDATION_ERROR", message: "Invalid bug update", details: parsed.error.issues };
     const { version, duplicateOfId, ...updates } = parsed.data;
+    const forbiddenFields = Object.keys(updates).filter((field) => !allowedFields.has(field));
+    if (forbiddenFields.length) {
+      throw { status: 403, code: "FORBIDDEN", message: "You cannot update these bug fields" };
+    }
     if (typeof version === "number" && version !== bug.__v) throw { status: 409, code: "CONFLICT", message: "Bug was updated by someone else" };
     if (duplicateOfId) {
       const target = await Bug.findById(duplicateOfId);
@@ -205,11 +221,14 @@ router.patch("/:id", async (request, response, next) => {
       updates.status = "duplicate";
     }
     Object.assign(bug, updates);
-    bug.contentHash = bugContentHash(bug);
-    bug.ai = { ...(bug.ai?.toObject?.() || bug.ai || {}), status: "pending" };
+    const contentChanged = BUG_CONTENT_FIELDS.some((field) => Object.hasOwn(updates, field));
+    if (contentChanged) {
+      bug.contentHash = bugContentHash(bug);
+      bug.ai = { ...(bug.ai?.toObject?.() || bug.ai || {}), status: "pending" };
+    }
     await bug.save();
     await Activity.create({ bugId: bug.id, actorId: request.user.id, action: "updated", meta: updates });
-    void analyzeBug(bug, request.requestId).catch(() => undefined);
+    if (contentChanged) void analyzeBug(bug, request.requestId).catch(() => undefined);
     response.json({ data: bug });
   } catch (error) { next(error); }
 });

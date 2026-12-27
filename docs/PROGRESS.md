@@ -582,35 +582,39 @@ Status: implementation complete; database-backed figures and scoped access cover
 2. **Why fill missing trend days with zero?** A continuous date series makes charting and comparison predictable even when no bugs were created or resolved on some days.
 3. **What does workload mean?** It is the sum of priority points for active assignments relative to configured capacity, capped for display; it is an operational signal, not a prediction.
 
-## Phase 10 (in progress)
+## Phase 10
 
-Status: highest-severity production-secret finding fixed; remaining review findings are not fixed
+Status: local security work and documentation complete; one upstream Python advisory is temporarily excepted; clean-clone CI result pending
 
 ### Built
 
 - Production configuration now fails startup when the JWT access, JWT refresh, or internal API secret is missing/defaulted, shorter than 32 characters, or reused for another secret.
 - Development and test environments retain their local defaults.
 - Added focused tests for missing/default, short, reused, and valid production secrets.
+- Restricted Developer bug updates to category/severity corrections on bugs assigned to them; strict request validation rejects unexpected update fields.
+- Bug content edits trigger re-analysis; label and priority corrections preserve existing AI analysis state.
+- Upgraded pytest to 9.0.3 in both Python project manifests.
+- Added `npm audit` and `pip-audit` to CI and documented controls and limitations in `docs/SECURITY.md`.
 
 ### Validation results
 
-- Backend: 32 tests passed; frontend: 3 tests passed.
+- Backend: 33 tests passed; frontend: 3 tests passed.
 - AI service and ML: 14 tests passed.
 - Monorepo lint and production build passed.
 - Production-config smoke check confirmed startup rejects unset development defaults.
-- `npm audit --audit-level=high`: 0 vulnerabilities.
-- `pip-audit`: reported Pillow 13.0.0 (CVE-2026-137940, Moderate 5.7) and pytest 9.0.2 (PYSEC-2026-1845, Medium 6.8; fixed in 9.0.3). The pytest advisory appeared twice in the installed environment report.
+- `npm audit`: 0 vulnerabilities.
+- `pip-audit --skip-editable --ignore-vuln CVE-2026-137940`: no unexcepted vulnerabilities; one documented exception.
+- Updated Python dependency install resolved pytest 9.0.3; all 14 AI/ML tests passed.
 
-### Remaining security findings and limitations
+### Remaining limitations
 
-- A Developer can still update broad bug-content fields through the bug update route; role-specific field permissions need a separate change and regression tests.
-- Python dependency advisories remain unresolved. Pillow is installed transitively; pytest 9.0.2 is pinned in the AI-service and ML project manifests.
-- Dependency audits are not yet part of CI, and the specification-required `docs/SECURITY.md` has not been added.
+- Pillow 13.0.0 is a transitive Matplotlib dependency with CVE-2026-137940. The fixed version named by the advisory was not available from the configured package index during validation (only Pillow 13.0.0 was listed; the 13.1.0 PyPI endpoint returned 404). CI suppresses only this advisory; update Pillow and remove the exception when a fixed release becomes available.
 - Production-only cookie, TLS, CORS, and secret configuration have not been verified against a deployed service.
-- This phase is intentionally partial: only the highest-severity finding was selected for remediation; medium-severity findings remain.
+- Live deployment remains Phase 11 and requires a hosting target, credentials, and approval before any potentially paid resource is created.
+- Model artifacts and source data remain outside Git; a clean clone can install and run tests, but cannot provide live model inference until those artifacts are supplied.
 
 ### Interview questions
 
 1. **Why reject secrets at startup rather than silently fall back?** A production process should fail closed instead of issuing tokens or authenticating service calls with predictable development credentials.
 2. **Why require different secrets?** Independent keys limit the impact of a single key being disclosed or misconfigured across trust boundaries.
-3. **What remains after this change?** Role-specific bug-field authorization, vulnerable Python dependency updates, CI auditing, and production deployment validation.
+3. **Why is one Python advisory temporarily excepted?** The patched Pillow release was unavailable from the configured index, and the app does not process user-supplied images or call the affected ImageMath operations; the CI exception is narrow and must be removed after upgrading.

@@ -177,6 +177,58 @@ describe("bug lifecycle", () => {
     return `Bearer ${session.accessToken}`;
   }
 
+  it("limits Developer updates to labels on bugs assigned to them", async () => {
+    const setup = await setupProjectUsers();
+    const assignedBug = await Bug.create({
+      key: "LIF-1",
+      projectId: setup.project.id,
+      title: "Assigned label-correction bug",
+      description: "A bug used to test assigned Developer label permissions.",
+      reporterId: setup.reporter.id,
+      assigneeId: setup.developer.id,
+      status: "assigned",
+      category: "UI",
+      severity: "moderate",
+      ai: { status: "succeeded", category: "UI" }
+    });
+    const unassignedBug = await Bug.create({
+      key: "LIF-2",
+      projectId: setup.project.id,
+      title: "Unassigned label-correction bug",
+      description: "A bug used to test label permissions before assignment.",
+      reporterId: setup.reporter.id,
+      status: "triaged",
+      category: "UI",
+      severity: "moderate"
+    });
+
+    const broadUpdate = await request(app)
+      .patch(`/api/v1/bugs/${assignedBug.id}`)
+      .set("Authorization", auth(setup.sessions.developer))
+      .send({ title: "Unauthorized title update", category: "Backend", version: assignedBug.__v });
+    expect(broadUpdate.status).toBe(403);
+
+    const unassignedUpdate = await request(app)
+      .patch(`/api/v1/bugs/${unassignedBug.id}`)
+      .set("Authorization", auth(setup.sessions.developer))
+      .send({ category: "Backend", version: unassignedBug.__v });
+    expect(unassignedUpdate.status).toBe(403);
+
+    const labelCorrection = await request(app)
+      .patch(`/api/v1/bugs/${assignedBug.id}`)
+      .set("Authorization", auth(setup.sessions.developer))
+      .send({ category: "Backend", severity: "major", version: assignedBug.__v });
+    expect(labelCorrection.status).toBe(200);
+    expect(labelCorrection.body.data.title).toBe("Assigned label-correction bug");
+    expect(labelCorrection.body.data.category).toBe("Backend");
+    expect(labelCorrection.body.data.severity).toBe("major");
+    expect(labelCorrection.body.data.ai.status).toBe("succeeded");
+
+    const persisted = await Bug.findById(assignedBug.id);
+    expect(persisted.title).toBe("Assigned label-correction bug");
+    expect(persisted.ai.status).toBe("succeeded");
+  });
+
   it("creates atomic keys and completes open-to-close lifecycle", async () => {
     const setup = await setupProjectUsers();
     const created = await request(app)
