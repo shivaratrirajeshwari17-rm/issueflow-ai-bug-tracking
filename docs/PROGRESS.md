@@ -547,3 +547,37 @@ Status: implementation complete; ranking remains heuristic rather than outcome-v
 1. **Why use a weighted score instead of another ML model?** The factors are observable and explainable, while the repository lacks independently labelled assignment outcomes to train or validate a recommender.
 2. **How does the system handle a developer with no history?** History and category experience are zero; the skill factor uses recorded skills, and remaining ranking contribution comes from workload fit.
 3. **Why exclude mismatched embedding versions?** Cosine scores across different embedding spaces are not comparable; re-indexing is required when the embedding model changes.
+
+## Phase 9
+
+Status: implementation complete; database-backed figures and scoped access covered by tests
+
+### Built
+
+- Added authenticated project-scoped summary, trend, distribution, and workload endpoints under `/api/v1/analytics`.
+- Summary aggregates active, resolved/closed, and duplicate bug counts for projects accessible to the caller. Admin access spans all projects; users with no accessible projects receive empty results.
+- Added UTC daily created/resolved trends for a validated 7–365-day range, with missing dates filled as zero.
+- Added category, severity, priority, and status distributions; missing values are grouped as `Uncategorized`.
+- Added priority-weighted developer workload using the same shared active-status and P0-P3 weighting helper as recommendations. Workload includes team developers, active assigned bugs, and an unassigned count.
+- Added dashboard summary cards, an Analytics page with charts and loading/error handling, and responsive navigation/styles. The analytics page is lazy-loaded to keep its chart dependencies out of the initial client bundle.
+- Added MongoDB Memory Server tests for actual aggregation results, access isolation, trend range validation, and workload.
+
+### Validation results
+
+- Full JavaScript workspace tests: backend 29 passed; frontend 3 passed.
+- AI service and ML tests: 14 passed.
+- Monorepo lint and production build passed. The Analytics page is emitted as a separate client chunk.
+- `git diff --check` passed.
+
+### Known limitations
+
+- Aggregates reflect current database state. Trends use current `resolvedAt` values and do not reconstruct historical state changes.
+- Workload is a transparent priority-points/capacity indicator, not a forecast or performance measure.
+- Persistent/hosted MongoDB and live full-stack deployment remain unverified; analytics integration tests use MongoDB Memory Server.
+- No configurable timezone, caching, or historical analytics snapshots are provided.
+
+### Interview questions
+
+1. **How is analytics access controlled?** The service first resolves projects visible through team membership or ownership; aggregation queries are restricted to those project IDs, with a separate Admin-wide path.
+2. **Why fill missing trend days with zero?** A continuous date series makes charting and comparison predictable even when no bugs were created or resolved on some days.
+3. **What does workload mean?** It is the sum of priority points for active assignments relative to configured capacity, capped for display; it is an operational signal, not a prediction.

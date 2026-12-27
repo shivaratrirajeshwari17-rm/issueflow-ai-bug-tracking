@@ -116,3 +116,42 @@ main {
   background: #e2e8f0;
   padding: 0.25rem 0.5rem;
 }
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.metric-card {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: white;
+  padding: 1rem;
+}
+
+.metric-card strong {
+  font-size: 1.75rem;
+}
+
+.analytics-page {
+  max-width: 76rem;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.analytics-chart {
+  min-width: 0;
+}
+
+.analytics-chart-wide {
+  grid-column: 1 / -1;
+}

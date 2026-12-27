@@ -3,6 +3,7 @@ import { BugFeature } from "../models/BugFeature.js";
 import { Project } from "../models/Project.js";
 import { Team } from "../models/Team.js";
 import { User } from "../models/User.js";
+import { ACTIVE_BUG_STATUSES, workloadPointsForPriority } from "./workload.js";
 
 const DEFAULT_WEIGHTS = {
   skillMatch: 0.35,
@@ -17,8 +18,6 @@ const WEIGHT_ENVIRONMENT_KEYS = {
   workloadFit: "RECOMMENDATION_WEIGHT_WORKLOAD"
 };
 const RESOLVED_STATUSES = ["resolved", "closed"];
-const OPEN_STATUSES = ["open", "triaged", "assigned", "in_progress", "in_review", "reopened"];
-const PRIORITY_POINTS = { P0: 4, P1: 3, P2: 2, P3: 1 };
 const CATEGORY_EXPERIENCE_SATURATION = 10;
 
 export function getRecommendationWeights(environment = process.env) {
@@ -167,7 +166,7 @@ export async function getDeveloperRecommendations(bug) {
   const relatedBugs = await Bug.find({
     projectId: project._id,
     assigneeId: { $in: developerIds },
-    status: { $in: [...RESOLVED_STATUSES, ...OPEN_STATUSES] },
+    status: { $in: [...RESOLVED_STATUSES, ...ACTIVE_BUG_STATUSES] },
     _id: { $ne: bug._id }
   }).select("assigneeId status priority category").lean();
   const historyBugs = relatedBugs.filter((item) => RESOLVED_STATUSES.includes(item.status));
@@ -186,7 +185,7 @@ export async function getDeveloperRecommendations(bug) {
   const recommendations = developers.map((developer) => {
     const assignedBugs = relatedBugs.filter((item) => String(item.assigneeId) === String(developer._id));
     const resolved = assignedBugs.filter((item) => RESOLVED_STATUSES.includes(item.status));
-    const active = assignedBugs.filter((item) => OPEN_STATUSES.includes(item.status));
+    const active = assignedBugs.filter((item) => ACTIVE_BUG_STATUSES.includes(item.status));
     const categoryResolvedCount = category
       ? resolved.filter((item) => item.category === category).length
       : 0;
@@ -197,7 +196,7 @@ export async function getDeveloperRecommendations(bug) {
       ? historyFeatures.filter((feature) => feature.embeddingModel === queryFeature.embeddingModel).length
       : 0;
     const workloadPoints = active.reduce(
-      (total, item) => total + (PRIORITY_POINTS[item.priority] || PRIORITY_POINTS.P2),
+      (total, item) => total + workloadPointsForPriority(item.priority),
       0
     );
     return scoreDeveloper({

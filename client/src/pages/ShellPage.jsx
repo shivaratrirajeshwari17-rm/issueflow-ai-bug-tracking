@@ -11,6 +11,7 @@ export default function ShellPage() {
           <Link to="/bugs">Bugs</Link>
           <Link to="/teams">Teams</Link>
           <Link to="/projects">Projects</Link>
+          <Link to="/analytics">Analytics</Link>
           {["Admin", "Manager"].includes(user?.role) && <Link to="/admin">Admin</Link>}
         </nav>
         <button type="button" onClick={logout}>Sign out</button>

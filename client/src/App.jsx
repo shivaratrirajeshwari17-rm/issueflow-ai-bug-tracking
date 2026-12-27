@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthProvider";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -12,6 +13,8 @@ import ErrorPage from "./pages/ErrorPage";
 import BugsPage from "./pages/BugsPage";
 import NewBugPage from "./pages/NewBugPage";
 import BugDetailPage from "./pages/BugDetailPage";
+
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 
 export default function App() {
   return (
@@ -28,6 +31,7 @@ export default function App() {
               <Route path="/bugs/:id" element={<BugDetailPage />} />
               <Route path="/teams" element={<TeamsPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/analytics" element={<Suspense fallback={<main className="page"><p>Loading analytics...</p></main>}><AnalyticsPage /></Suspense>} />
               <Route element={<ProtectedRoute roles={["Admin", "Manager"]} />}>
                 <Route path="/admin" element={<AdminPage />} />
               </Route>
