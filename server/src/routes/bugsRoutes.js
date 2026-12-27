@@ -11,6 +11,7 @@ import { canAccessProject } from "../services/bugAccess.js";
 import { createBug, getProjectAndTeam, transitionBug } from "../services/bugService.js";
 import { analyzeBug, bugContentHash } from "../services/aiService.js";
 import { similarBugsForDraft, similarBugsForStoredBug } from "../services/duplicateService.js";
+import { getDeveloperRecommendations } from "../services/recommendationService.js";
 
 const router = Router();
 router.use(requireAuth());
@@ -106,6 +107,16 @@ router.get("/:id/similar", async (request, response, next) => {
     await ensureBugAccess(request, bug);
     const data = await similarBugsForStoredBug(bug, request.requestId);
     response.json({ data, scoreType: "similarity_not_probability" });
+  } catch (error) { next(error); }
+});
+
+router.get("/:id/recommendations", async (request, response, next) => {
+  try {
+    const bug = await Bug.findById(request.params.id);
+    if (!bug) throw { status: 404, code: "NOT_FOUND", message: "Bug not found" };
+    await ensureBugAccess(request, bug);
+    const data = await getDeveloperRecommendations(bug);
+    response.json({ data });
   } catch (error) { next(error); }
 });
 

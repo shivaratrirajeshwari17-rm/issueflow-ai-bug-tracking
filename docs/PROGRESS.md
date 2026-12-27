@@ -513,3 +513,37 @@ Excluding normal left only 202 training rows and was not selected as a reliable 
 - Public-source label quality limits transferability.
 - Priority remains rule-based.
 - Embedding classifiers are reported but are not saved as offline artifacts.
+
+## Phase 8
+
+Status: implementation complete; ranking remains heuristic rather than outcome-validated
+
+### Built
+
+- Added `GET /api/v1/bugs/:id/recommendations`, protected by project access checks.
+- Eligibility requires an active, available Developer who is a member of the project's team.
+- Implemented the specified weighted score: skill match, mean top-three same-model cosine similarities to resolved bugs, log-scaled resolved category experience, and inverse priority-weighted workload.
+- Added four environment-configurable weights; configured values are normalized to sum to 1.
+- Added deterministic tie-breaking, top-three results, factor breakdowns, and plain-language reasons.
+- Added cold-start defaults: missing skill/history/category evidence scores 0; capacity defaults to 5; missing priority counts as P2; ten resolved category bugs saturate category experience.
+- Added recommendations and manager/admin assignment actions to the bug detail UI. Assignment is always an explicit manager/admin action.
+- Added tests for scoring, configurable weights, history similarity, cold-start behavior, tie-breaking, team eligibility, ranking, and project access.
+
+### Validation results
+
+- Backend: 27 tests passed, including five Phase 8 recommendation tests with MongoDB Memory Server.
+- Frontend: 1 test passed; production build passed.
+- AI service and ML: 14 tests passed.
+- Monorepo lint and `git diff --check`: passed.
+
+### Known limitations
+
+- Recommendation weights, P0-P3 workload points (4/3/2/1), and category-experience saturation at 10 are transparent heuristics, not tuned against historical assignment outcomes.
+- History similarity is only computed when both the target bug and resolved developer history have stored embeddings from the same model version; otherwise that factor is zero.
+- Scores are ranking signals, not probabilities. This feature does not automatically assign bugs.
+
+### Interview questions
+
+1. **Why use a weighted score instead of another ML model?** The factors are observable and explainable, while the repository lacks independently labelled assignment outcomes to train or validate a recommender.
+2. **How does the system handle a developer with no history?** History and category experience are zero; the skill factor uses recorded skills, and remaining ranking contribution comes from workload fit.
+3. **Why exclude mismatched embedding versions?** Cosine scores across different embedding spaces are not comparable; re-indexing is required when the embedding model changes.

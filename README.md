@@ -2,7 +2,7 @@
 
 IssueFlow is a bug-tracking application with AI-assisted category and severity suggestions and within-project duplicate retrieval. AI output is advisory; people retain control of bug status and duplicate decisions.
 
-> **Project status:** Core workflows and duplicate retrieval through Phase 7 are implemented. Duplicate-retrieval evaluation is not complete because the available data has no verified duplicate pairs. Roadmap Phases 8-11 are not yet implemented; see [Progress](docs/PROGRESS.md).
+> **Project status:** Core workflows and developer recommendations through Phase 8 are implemented. Duplicate-retrieval evaluation is incomplete because the available data has no verified duplicate pairs. Roadmap Phases 9-11 are not yet implemented; see [Progress](docs/PROGRESS.md).
 
 ## Features implemented
 
@@ -11,9 +11,10 @@ IssueFlow is a bug-tracking application with AI-assisted category and severity s
 - AI-suggested category and severity, plus a transparent rule-based priority suggestion.
 - Pre-submission similar-report checks; bug-detail similarity results with lexical, semantic, and error-signature components.
 - Manager/admin duplicate decisions with persisted review records.
+- Explainable top-three developer recommendations based on skill match, resolved-bug history, category experience, and current workload.
 - Separate React client, Express API, FastAPI inference service, and offline ML code.
 
-Developer recommendations, analytics, a live deployment, and the remaining roadmap work are not implemented. There is no live demo, published demo account, or screenshot set at this time.
+Analytics, a live deployment, and the remaining roadmap work are not implemented. There is no live demo, published demo account, or screenshot set at this time.
 
 ## Architecture and stack
 
@@ -130,6 +131,7 @@ All Express routes use `/api/v1`. Implemented route areas include:
 - Teams and projects: `/teams`, `/projects`
 - Bugs and collaboration: `/bugs`, `/bugs/:id/comments`, `/bugs/:id/activity`
 - Duplicate retrieval and decisions: `/bugs/check-duplicates`, `/bugs/:id/similar`, `/bugs/:id/duplicate-decision`
+- Developer recommendations: `/bugs/:id/recommendations`
 - Health/readiness: `/health`, `/ready`
 
 FastAPI exposes `/health`, `/ready`, `/models`, `/predict`, `/embed`, and internal `/similar`. Internal inference and similarity endpoints require `X-Internal-Key`. The Express API does not yet have a standalone generated OpenAPI reference; the route inventory is in the [master specification](docs/MASTER_SPEC.md).
@@ -148,11 +150,17 @@ The initial hybrid uses semantic weight `0.6`, signature bonus `0.1`, and a like
 
 A local NumPy cosine-only microbenchmark measured `19.28 ms` for 1k vectors and `189.24 ms` for 10k vectors. It excludes database access, network transfer, lexical scoring, and request serialization, and should not be read as end-to-end query latency. See [Phase 7 progress and limitations](docs/PROGRESS.md).
 
+### Developer recommendations
+
+The recommendation API returns up to three available, active developers who belong to the bug's project team. Its weighted ranking combines skill match, cosine similarity to that developer's top three resolved bugs, log-scaled resolved experience in the bug category, and inverse priority-weighted workload. Similarity comparisons skip embedding vectors from other model versions. Managers/admins can assign from the recommendations in the bug detail UI; recommendations never assign automatically.
+
+Default weights are `0.35` skill, `0.25` history, `0.15` category experience, and `0.25` workload fit. Override them with `RECOMMENDATION_WEIGHT_SKILL_MATCH`, `RECOMMENDATION_WEIGHT_HISTORY_SIMILARITY`, `RECOMMENDATION_WEIGHT_CATEGORY_EXPERIENCE`, and `RECOMMENDATION_WEIGHT_WORKLOAD`; the API normalizes configured weights to sum to 1. Workload points are P0=4, P1=3, P2=2, P3=1, with missing priority treated as P2. Ten resolved bugs in a category saturate the category-experience factor. A cold-start developer has zero skill/history/category factors and starts with the workload-fit component only.
+
 ### Other limitations
 
 - Persistent MongoDB, Docker-based full-stack startup, clean-clone model setup, and production deployment have not been verified.
 - The model and raw-data files are local-only; a reproducible artifact/data distribution workflow remains needed.
-- Phases 8-11 (recommendations, analytics/polish, final security/documentation work, and deployment) remain.
+- Phases 9-11 (analytics/polish, final security/documentation work, and deployment) remain.
 - No project-level `LICENSE` file is present. Do not assume the repository code is licensed for redistribution. Dataset terms and attribution are tracked separately in [the data audit](docs/DATA_AUDIT.md).
 
 ## Tests and builds
@@ -164,7 +172,7 @@ npm run build
 .\.venv\Scripts\python.exe -m pytest ai-service\tests ml\tests
 ```
 
-At the last Phase 7 validation, the backend had 22 passing tests, the frontend had 1, and the AI-service/ML suites had 14. Lint and the frontend production build passed. See [the progress log](docs/PROGRESS.md) for phase-specific validation.
+At the last Phase 8 validation, the backend had 27 passing tests, the frontend had 1, and the AI-service/ML suites had 14. Lint and the frontend production build passed. See [the progress log](docs/PROGRESS.md) for phase-specific validation.
 
 ## Documentation
 

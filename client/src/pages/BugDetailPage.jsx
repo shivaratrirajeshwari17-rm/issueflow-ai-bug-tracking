@@ -10,9 +10,11 @@ export default function BugDetailPage() {
   const [comments, setComments] = useState([]);
   const [activities, setActivities] = useState([]);
   const [similar, setSimilar] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
   const [similarError, setSimilarError] = useState("");
+  const [recommendationError, setRecommendationError] = useState("");
 
   async function loadSimilar() {
     try {
@@ -21,6 +23,16 @@ export default function BugDetailPage() {
       setSimilarError("");
     } catch (requestError) {
       setSimilarError(requestError.response?.data?.error?.message || "Unable to load similar reports");
+    }
+  }
+
+  async function loadRecommendations() {
+    try {
+      const response = await api.get(`/bugs/${id}/recommendations`);
+      setRecommendations(response.data.data.recommendations);
+      setRecommendationError("");
+    } catch (requestError) {
+      setRecommendationError(requestError.response?.data?.error?.message || "Unable to load developer recommendations");
     }
   }
 
@@ -34,7 +46,7 @@ export default function BugDetailPage() {
       setBug(bugResponse.data.data);
       setComments(commentsResponse.data.data);
       setActivities(activitiesResponse.data.data);
-      await loadSimilar();
+      await Promise.all([loadSimilar(), loadRecommendations()]);
     } catch (error) {
       setError(error.response?.data?.error?.message || "Unable to load bug");
     }
@@ -55,6 +67,11 @@ export default function BugDetailPage() {
         if (active) setSimilar(similarResponse.data.data);
       }).catch((requestError) => {
         if (active) setSimilarError(requestError.response?.data?.error?.message || "Unable to load similar reports");
+      });
+      api.get(`/bugs/${id}/recommendations`).then((recommendationResponse) => {
+        if (active) setRecommendations(recommendationResponse.data.data.recommendations);
+      }).catch((requestError) => {
+        if (active) setRecommendationError(requestError.response?.data?.error?.message || "Unable to load developer recommendations");
       });
     }).catch((error) => {
       if (active) setError(error.response?.data?.error?.message || "Unable to load bug");
@@ -91,6 +108,15 @@ export default function BugDetailPage() {
     }
   }
 
+  async function assignDeveloper(developerId) {
+    try {
+      await api.post(`/bugs/${id}/assign`, { assigneeId: developerId });
+      await load();
+    } catch (requestError) {
+      setError(requestError.response?.data?.error?.message || "Unable to assign developer");
+    }
+  }
+
   if (!bug) return <main className="page">{error ? <p className="error" role="alert">{error}</p> : <p>Loading bug...</p>}</main>;
 
   const isAssignedDeveloper = bug.assigneeId && String(bug.assigneeId.id || bug.assigneeId._id || bug.assigneeId) === String(user.id);
@@ -118,6 +144,20 @@ export default function BugDetailPage() {
       <p>{bug.description}</p>
       {bug.errorMessage && <pre>{bug.errorMessage}</pre>}
       {actions.map(([status, label]) => <button key={status} type="button" onClick={() => transition(status)}>{label}</button>)}
+      <section className="card" aria-label="Developer recommendations">
+        <h2>Recommended developers</h2>
+        <p>Explainable ranking score, not a probability.</p>
+        {recommendationError && <p className="error" role="alert">{recommendationError}</p>}
+        {recommendations.map((item) => <article key={item.developer.id}>
+          <strong>{item.developer.name}</strong>
+          <p>Rank score: {Math.round(item.score * 100)}%</p>
+          <p>Skill: {Math.round(item.factors.skillMatch * 100)}% · History: {Math.round(item.factors.historySimilarity * 100)}% · Category experience: {Math.round(item.factors.categoryExperience * 100)}% · Workload: {Math.round(item.factors.workloadRatio * 100)}%</p>
+          <p>{item.reason}</p>
+          {["Admin", "Manager"].includes(user.role) && ["open", "triaged", "reopened", "assigned"].includes(bug.status) &&
+            <button type="button" onClick={() => assignDeveloper(item.developer.id)}>Assign</button>}
+        </article>)}
+        {!recommendationError && recommendations.length === 0 && <p>No eligible available developers.</p>}
+      </section>
       <section className="card" aria-label="Similar reports">
         <h2>Similar reports</h2>
         <p>Similarity scores are retrieval signals, not probabilities.</p>
