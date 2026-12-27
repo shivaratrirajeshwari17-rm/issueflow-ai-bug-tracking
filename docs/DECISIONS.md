@@ -1,0 +1,43 @@
+# Architecture and Delivery Decisions
+
+## Phase 0 decision: monorepo-first structure
+
+- **Choice:** Use one monorepo with separate `client`, `server`, `ai-service`, `ml`, and `docs` directories.
+- **Alternatives:** Separate repositories or a single Express application with embedded frontend and ML code.
+- **Reason:** It keeps service boundaries clear while preserving one reviewable portfolio repository.
+- **Trade-off:** Cross-service setup and CI are more complex, but the structure directly demonstrates the three-service architecture.
+
+## Phase 0 decision: JavaScript for React
+
+- **Choice:** Follow the specification and implement the React frontend in JavaScript unless TypeScript is requested.
+- **Alternatives:** TypeScript on the frontend.
+- **Reason:** JavaScript is the explicit baseline in the master specification.
+- **Trade-off:** The frontend has less static type safety than TypeScript.
+
+## Phase 0 decision: defer exact dependency pins
+
+- **Choice:** Capture the environment and registry versions now, but pin exact versions only after Phase 1 compatibility verification.
+- **Alternatives:** Pin immediately from the latest registry responses.
+- **Reason:** Current packages are live data and their cross-package compatibility must be checked before installation.
+- **Trade-off:** Installation is deferred until compatibility evidence exists.
+
+## Phase 0 decision: no paid infrastructure
+
+- **Choice:** Use local Docker and free-tier or existing credentials only. Do not create paid resources.
+- **Alternatives:** Provision paid production services during development.
+- **Reason:** The specification prohibits paid deployment without approval.
+- **Trade-off:** Production validation may remain blocked until credentials and free-tier constraints are known.
+
+## Phase 1 decision: Node.js 24 LTS and Python 3.14
+
+- **Choice:** Use Node.js 24 and Python 3.14 for local and CI environments.
+- **Alternatives:** Older Node.js or Python 3.12/3.13.
+- **Reason:** Both runtimes are available locally, Node.js 24 is an LTS line, and the verified PyTorch package metadata lists Python 3.14 support.
+- **Trade-off:** Python 3.14 is newer and a few ecosystem packages may lag; compatibility must be verified package by package.
+
+## Phase 1 decision: ESLint 9 compatibility
+
+- **Choice:** Use ESLint 9.39.2 with React Hooks and the project lint configuration.
+- **Alternatives:** ESLint 10 or disabling the React Hooks plugin.
+- **Reason:** ESLint 10 was installed but `eslint-plugin-react-hooks@7.0.1` declared an incompatible peer range.
+- **Trade-off:** ESLint 9 is not the latest major, but it resolves the verified peer dependency conflict.

@@ -1,0 +1,45 @@
+services:
+  mongodb:
+    image: mongo:8.2
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - issueflow-mongo:/data/db
+
+  server:
+    build:
+      context: ./server
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      MONGODB_URI: mongodb://mongodb:27017/issueflow
+      AI_SERVICE_URL: http://ai-service:8000
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key}
+      CLIENT_ORIGIN: http://localhost:5173
+    ports:
+      - "4000:4000"
+    depends_on:
+      - mongodb
+      - ai-service
+
+  ai-service:
+    build:
+      context: ./ai-service
+    environment:
+      INTERNAL_KEY: ${INTERNAL_KEY:-dev-internal-key}
+    ports:
+      - "8000:8000"
+
+  client:
+    build:
+      context: ./client
+    environment:
+      VITE_API_BASE_URL: /api/v1
+    ports:
+      - "5173:5173"
+    depends_on:
+      - server
+
+volumes:
+  issueflow-mongo:

@@ -1,0 +1,185 @@
+# IssueFlow Progress
+
+## Phase 0
+
+Status: pending author approval
+
+### Completed
+
+- Read the attached master development prompt.
+- Confirmed the workspace is empty.
+- Confirmed Git, Docker, and local application structure are not initialized.
+- Recorded the target monorepo and architecture.
+- Captured initial runtime/package versions available in this environment.
+
+### Workspace findings
+
+- Repository root: `D:\IssueFlow`
+- Git repository: no
+- Existing source/config files: none
+- Node.js: `24.18.0`
+- npm: `11.16.0`
+- Python: `3.14.6`
+- pip: `26.1.2`
+- Docker CLI: unavailable
+- Live package registry versions checked:
+  - React `19.3.1`
+  - Vite `8.4.6`
+  - Express `5.3.0`
+  - Mongoose `9.13.6`
+  - React Router DOM `7.18.8`
+  - Axios `1.23.0`
+  - Recharts `3.11.3`
+  - Tailwind CSS `4.3.5`
+  - Vitest `5.1.2`
+  - FastAPI `0.168.0`
+  - Uvicorn `0.56.0`
+  - Pydantic `2.14.4`
+  - scikit-learn `1.10.0`
+  - torch `2.16.0`
+  - sentence-transformers `6.3.0`
+
+### Phase 0 plan
+
+No application code will be written.
+
+Before Phase 1:
+
+1. Approve the monorepo structure and dependency baseline.
+2. Initialize Git and the root project.
+3. Create the client, server, AI service, ML, and docs structure.
+4. Pin exact versions and lockfiles.
+5. Add environment examples and health endpoints.
+6. Add linting, tests, Docker Compose, and CI.
+
+### Known gaps and decisions needed
+
+- Confirm MongoDB installation policy: local Docker or an existing MongoDB Atlas account.
+- Confirm Docker availability on the development machine.
+- Confirm whether Python 3.14 is supported by the chosen PyTorch/Sentence Transformers stack.
+- Phase 2 requires licence verification and access to defect datasets.
+- Priority labels may be too noisy and may become a transparent rule-based feature.
+- Phase 11 should not incur paid resources without explicit approval.
+
+### Planned test/validation in Phase 1
+
+- All three services start.
+- Health endpoints respond.
+- Root lint and test commands pass.
+- Docker Compose starts local MongoDB and services if Docker is installed.
+- CI executes lint, tests, and builds.
+
+### Commands run
+
+- `Get-ChildItem -Force -Path .`
+- `node --version`
+- `npm --version`
+- `python --version`
+- `pip --version`
+- `docker --version`
+- `npm view <package> version` for the package baseline
+- `python -m pip index versions torch`
+- `python -m pip index versions sentence-transformers`
+
+### Test results
+
+- No application tests exist because this is documentation-only Phase 0.
+- Verified that all three planning documents were created and contain the expected content.
+
+### Incomplete
+
+- No application code or infrastructure has been created.
+- Exact package pins and lockfiles remain pending compatibility checks in Phase 1.
+- Docker is not installed or is not on `PATH`.
+- Git is not initialized.
+
+### Phase 0 interview questions
+
+1. **Why separate Express and FastAPI?**
+   Answer: Express owns authentication, authorization, and database writes; FastAPI owns isolated ML preprocessing and inference and can scale independently.
+2. **Why is AI output only a suggestion?**
+   Answer: A model can be wrong and should not silently close or assign bugs or alter user-controlled labels without review and recorded feedback.
+3. **Why is a data audit before training necessary?**
+   Answer: It establishes licence, data quality, class balance, split safety, label noise, and leakage risks before any metrics could be treated as meaningful.
+
+### Resume instructions
+
+Do not start Phase 1 until this plan is approved.
+
+## Phase 1
+
+Status: complete, pending author approval
+
+### Built
+
+- Initialized Git and connected `origin` to `https://github.com/shivaratrirajeshwari17-rm/issueflow-ai-bug-tracking.git`.
+- Added npm workspaces for `client` and `server`.
+- Added React/Vite frontend scaffold.
+- Added Express service scaffold with `/api/v1/health` and `/api/v1/ready`.
+- Added FastAPI scaffold with `/health` and `/ready`.
+- Added Python virtual environment and editable AI/ML package configuration.
+- Added Docker Compose configuration for MongoDB, Express, FastAPI, and React.
+- Added GitHub Actions CI for Node and Python.
+- Added environment-variable example and root README.
+- Added exact package lockfile through `npm install`.
+
+### Files touched
+
+- Root configuration: `package.json`, `package-lock.json`, `.gitignore`, `.env.example`, `docker-compose.yml`, `README.md`
+- Frontend: `client/`
+- Express: `server/`
+- FastAPI: `ai-service/`
+- ML scaffold: `ml/`
+- CI: `.github/workflows/ci.yml`
+- Documentation: `docs/PROGRESS.md`, `docs/DECISIONS.md`
+
+### Commands run
+
+- `git init`
+- `git remote add origin https://github.com/shivaratrirajeshwari17-rm/issueflow-ai-bug-tracking.git`
+- `npm install`
+- `npm run lint`
+- `npm run test`
+- `npm run build`
+- `python -m venv .venv`
+- `python -m pip install -e ./ai-service`
+- `python -m pip install -e ./ml`
+- `python -m pytest ai-service/tests`
+- `python -m pytest ml/tests`
+- Startup smoke checks for ports `4000`, `8000`, and `5173`
+
+### Test results
+
+- npm dependency audit: 0 vulnerabilities.
+- Client test: 1 passed.
+- Express test: 2 passed.
+- Client production build: passed; `dist` generated.
+- Lint: passed for client and server.
+- AI service tests: 2 passed.
+- ML scaffold test: 1 passed.
+- Express `/api/v1/health`: HTTP 200.
+- FastAPI `/health`: HTTP 200.
+- Vite frontend: HTTP 200.
+
+### Decisions
+
+- Node.js 24 LTS and Python 3.14 are the baseline runtimes.
+- ESLint 9.39.2 is used because ESLint 10 conflicts with the React Hooks plugin's declared peer range.
+- Docker Compose is included even though Docker CLI is unavailable in this environment.
+
+### Known gaps
+
+- MongoDB is not yet connected.
+- Docker could not be validated locally because Docker CLI is unavailable.
+- Authentication, models, routes, UI phases, datasets, and ML code remain incomplete.
+- React configuration should add an explicit React version setting to remove the lint warning.
+- The combined Python CI command should be split or verified in CI for both AI and ML package roots.
+
+### Phase 1 interview questions
+
+1. **Why use npm workspaces?**
+   Answer: Workspaces keep the monorepo dependency graph and lockfile coordinated while allowing independent client/server packages.
+2. **Why are health and readiness separated?**
+   Answer: Health indicates process liveness; readiness indicates whether required dependencies are available and should be used for orchestration.
+3. **Why pin dependencies?**
+   Answer: Pins and lockfiles make builds reproducible and reduce unintended changes across machines and CI.
