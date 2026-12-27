@@ -9,6 +9,9 @@ import TeamsPage from "./pages/TeamsPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import AdminPage from "./pages/AdminPage";
 import ErrorPage from "./pages/ErrorPage";
+import BugsPage from "./pages/BugsPage";
+import NewBugPage from "./pages/NewBugPage";
+import BugDetailPage from "./pages/BugDetailPage";
 
 export default function App() {
   return (
@@ -20,6 +23,9 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<ShellPage />}>
               <Route index element={<DashboardPage />} />
+              <Route path="/bugs" element={<BugsPage />} />
+              <Route path="/bugs/new" element={<NewBugPage />} />
+              <Route path="/bugs/:id" element={<BugDetailPage />} />
               <Route path="/teams" element={<TeamsPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
               <Route element={<ProtectedRoute roles={["Admin", "Manager"]} />}>

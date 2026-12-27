@@ -60,3 +60,59 @@ main {
 .error {
   color: #b91c1c;
 }
+
+.page-heading,
+.filter-bar,
+.table-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.filter-bar {
+  justify-content: flex-start;
+  margin-bottom: 1rem;
+}
+
+.bug-form,
+.bug-form label,
+.bug-form fieldset,
+.bug-form textarea,
+.bug-form input,
+.bug-form select {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.bug-form textarea,
+.bug-form input,
+.bug-form select,
+.filter-bar input,
+.filter-bar select {
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  padding: 0.5rem;
+}
+
+.bug-form textarea {
+  min-height: 6rem;
+}
+
+.table {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.table-row {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.badge {
+  border-radius: 999px;
+  background: #e2e8f0;
+  padding: 0.25rem 0.5rem;
+}

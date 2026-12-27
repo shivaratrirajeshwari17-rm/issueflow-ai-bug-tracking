@@ -8,6 +8,7 @@ export default function ShellPage() {
       <header className="app-header">
         <Link className="brand" to="/">IssueFlow</Link>
         <nav aria-label="Primary">
+          <Link to="/bugs">Bugs</Link>
           <Link to="/teams">Teams</Link>
           <Link to="/projects">Projects</Link>
           {["Admin", "Manager"].includes(user?.role) && <Link to="/admin">Admin</Link>}

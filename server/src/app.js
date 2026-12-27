@@ -9,6 +9,7 @@ import authRoutes from "./routes/authRoutes.js";
 import usersRoutes from "./routes/usersRoutes.js";
 import teamsRoutes from "./routes/teamsRoutes.js";
 import projectsRoutes from "./routes/projectsRoutes.js";
+import bugsRoutes from "./routes/bugsRoutes.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 
@@ -30,6 +31,7 @@ export function createApp() {
   app.use("/api/v1/users", usersRoutes);
   app.use("/api/v1/teams", teamsRoutes);
   app.use("/api/v1/projects", projectsRoutes);
+  app.use("/api/v1/bugs", bugsRoutes);
 
   app.get("/api/v1/health", (_request, response) => {
     response.json({

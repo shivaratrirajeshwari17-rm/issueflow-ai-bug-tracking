@@ -62,3 +62,10 @@
 - **Alternatives:** Claim a connection to a not-running MongoDB or require a paid Atlas instance.
 - **Reason:** It gives an actual temporary MongoDB process and exercises Mongoose models without fabricating persistence.
 - **Trade-off:** Data does not persist between runs and does not replace persistent/local or Atlas deployment testing.
+
+## Phase 4 decision: server-owned lifecycle transitions
+
+- **Choice:** Use one transition table and service method for status changes.
+- **Alternatives:** Put workflow rules in controllers or hide invalid transitions only in the UI.
+- **Reason:** Central rules ensure every HTTP caller receives identical authorization and 409 behavior.
+- **Trade-off:** The table must be extended carefully whenever a status or role workflow changes.

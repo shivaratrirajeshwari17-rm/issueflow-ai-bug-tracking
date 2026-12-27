@@ -9,6 +9,11 @@ import { Team } from "../src/models/Team.js";
 import { Project } from "../src/models/Project.js";
 import { RefreshToken } from "../src/models/RefreshToken.js";
 import { login as loginService, logout as logoutService, rotateRefresh } from "../src/services/authService.js";
+import bcrypt from "bcryptjs";
+import { Bug } from "../src/models/Bug.js";
+import { Comment } from "../src/models/Comment.js";
+import { Activity } from "../src/models/Activity.js";
+import { Counter } from "../src/models/Counter.js";
 
 let mongo;
 let app;
@@ -20,7 +25,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([User.deleteMany({}), Team.deleteMany({}), Project.deleteMany({}), RefreshToken.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), Team.deleteMany({}), Project.deleteMany({}), RefreshToken.deleteMany({}), Bug.deleteMany({}), Comment.deleteMany({}), Activity.deleteMany({}), Counter.deleteMany({})]);
 });
 
 afterAll(async () => {
@@ -146,5 +151,150 @@ describe("authentication and permissions", () => {
     const loggedInRecord = await RefreshToken.findOne({ tokenHash: crypto.createHash("sha256").update(rotated.refreshToken).digest("hex") });
     const activeFamilyTokens = await RefreshToken.countDocuments({ familyId: loggedInRecord.familyId, revokedAt: null });
     expect(activeFamilyTokens).toBe(0);
+  });
+});
+
+describe("bug lifecycle", () => {
+  async function setupProjectUsers() {
+    const passwordHash = await bcrypt.hash("DemoPass123!", 12);
+    const [manager, developer, reporter] = await User.create([
+      { name: "Lifecycle Manager", email: "lifecycle.manager@example.test", passwordHash, role: "Manager" },
+      { name: "Lifecycle Developer", email: "lifecycle.developer@example.test", passwordHash, role: "Developer", availability: true, isActive: true },
+      { name: "Lifecycle Reporter", email: "lifecycle.reporter@example.test", passwordHash, role: "Reporter" }
+    ]);
+    const team = await Team.create({ name: "Lifecycle Team", managerId: manager.id, memberIds: [developer.id, reporter.id] });
+    const project = await Project.create({ name: "Lifecycle Project", key: "LIF", teamId: team.id });
+    const sessions = {
+      manager: await loginService({ email: manager.email, password: "DemoPass123!" }),
+      developer: await loginService({ email: developer.email, password: "DemoPass123!" }),
+      reporter: await loginService({ email: reporter.email, password: "DemoPass123!" })
+    };
+    return { manager, developer, reporter, team, project, sessions };
+  }
+
+  function auth(session) {
+    return `Bearer ${session.accessToken}`;
+  }
+
+  it("creates atomic keys and completes open-to-close lifecycle", async () => {
+    const setup = await setupProjectUsers();
+    const created = await request(app)
+      .post("/api/v1/bugs")
+      .set("Authorization", auth(setup.sessions.reporter))
+      .send({
+        projectId: setup.project.id,
+        title: "Login page crashes",
+        description: "The login page crashes after entering an invalid password.",
+        environment: { os: "Windows", browser: "Chrome", appVersion: "1.0" }
+      });
+    expect(created.status).toBe(201);
+    expect(created.body.data.key).toBe("LIF-1");
+
+    const bugId = created.body.data.id || created.body.data._id;
+    const triaged = await request(app)
+      .post(`/api/v1/bugs/${bugId}/transition`)
+      .set("Authorization", auth(setup.sessions.manager))
+      .send({ status: "triaged" });
+    expect(triaged.status).toBe(200);
+
+    const assigned = await request(app)
+      .post(`/api/v1/bugs/${bugId}/assign`)
+      .set("Authorization", auth(setup.sessions.manager))
+      .send({ assigneeId: setup.developer.id, version: triaged.body.data.__v });
+    expect(assigned.status).toBe(200);
+    expect(assigned.body.data.status).toBe("assigned");
+
+    for (const status of ["in_progress", "in_review", "resolved"]) {
+      const response = await request(app)
+        .post(`/api/v1/bugs/${bugId}/transition`)
+        .set("Authorization", auth(setup.sessions.developer))
+        .send({ status });
+      expect(response.status).toBe(200);
+    }
+
+    const closed = await request(app)
+      .post(`/api/v1/bugs/${bugId}/transition`)
+      .set("Authorization", auth(setup.sessions.reporter))
+      .send({ status: "closed" });
+    expect(closed.status).toBe(200);
+    expect(closed.body.data.status).toBe("closed");
+
+    const activities = await request(app)
+      .get(`/api/v1/bugs/${bugId}/activity`)
+      .set("Authorization", auth(setup.sessions.reporter));
+    expect(activities.status).toBe(200);
+    expect(activities.body.data.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("rejects invalid transitions and non-assignee developer transitions", async () => {
+    const setup = await setupProjectUsers();
+    const bug = await Bug.create({
+      key: "LIF-1",
+      projectId: setup.project.id,
+      title: "Invalid transition bug",
+      description: "A bug used to test server transition authorization.",
+      reporterId: setup.reporter.id,
+      status: "open",
+      assigneeId: setup.developer.id
+    });
+
+    const invalid = await request(app)
+      .post(`/api/v1/bugs/${bug.id}/transition`)
+      .set("Authorization", auth(setup.sessions.reporter))
+      .send({ status: "in_progress" });
+    expect(invalid.status).toBe(409);
+
+    const closed = await Bug.findById(bug.id);
+    closed.status = "closed";
+    await closed.save();
+    const reopenWithoutReason = await request(app)
+      .post(`/api/v1/bugs/${closed.id}/transition`)
+      .set("Authorization", auth(setup.sessions.reporter))
+      .send({ status: "reopened" });
+    expect(reopenWithoutReason.status).toBe(400);
+  });
+
+  it("supports comments and cross-team access denial", async () => {
+    const setup = await setupProjectUsers();
+    const bug = await Bug.create({
+      key: "LIF-1",
+      projectId: setup.project.id,
+      title: "Commented bug",
+      description: "A bug used to test comments and access.",
+      reporterId: setup.reporter.id
+    });
+
+    const comment = await request(app)
+      .post(`/api/v1/bugs/${bug.id}/comments`)
+      .set("Authorization", auth(setup.sessions.reporter))
+      .send({ body: "I reproduced this on Chrome." });
+    expect(comment.status).toBe(201);
+
+    const passwordHash = await bcrypt.hash("DemoPass123!", 12);
+    const outsider = await User.create({ name: "Outsider", email: "phase4.outsider@example.test", passwordHash, role: "Developer" });
+    const outsiderSession = await loginService({ email: outsider.email, password: "DemoPass123!" });
+    const denied = await request(app)
+      .get(`/api/v1/bugs/${bug.id}`)
+      .set("Authorization", auth(outsiderSession));
+    expect(denied.status).toBe(403);
+  });
+
+  it("lists bugs with server pagination and search filters", async () => {
+    const setup = await setupProjectUsers();
+    await Bug.create({
+      key: "LIF-1",
+      projectId: setup.project.id,
+      title: "Searchable crash",
+      description: "A crash with a searchable database error.",
+      reporterId: setup.reporter.id,
+      status: "open"
+    });
+    const list = await request(app)
+      .get("/api/v1/bugs?page=1&limit=10&status=open&search=crash")
+      .set("Authorization", auth(setup.sessions.reporter));
+    expect(list.status).toBe(200);
+    expect(list.body.page).toBe(1);
+    expect(list.body.limit).toBe(10);
+    expect(list.body.total).toBeGreaterThanOrEqual(1);
   });
 });

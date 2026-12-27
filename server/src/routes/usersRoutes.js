@@ -31,7 +31,7 @@ router.patch("/:id", requireRole("Admin"), async (request, response, next) => {
     });
     const parsed = schema.safeParse(request.body);
     if (!parsed.success) throw { status: 400, code: "VALIDATION_ERROR", message: "Invalid request", details: parsed.error.issues };
-    const user = await User.findByIdAndUpdate(request.params.id, parsed.data, { new: true, runValidators: true });
+    const user = await User.findByIdAndUpdate(request.params.id, parsed.data, { returnDocument: "after", runValidators: true });
     if (!user) throw { status: 404, code: "NOT_FOUND", message: "User not found" };
     response.json({ data: publicUser(user) });
   } catch (error) { next(error); }
@@ -41,7 +41,7 @@ router.patch("/:id/role", requireRole("Admin"), async (request, response, next) 
   try {
     const parsed = z.object({ role: z.enum(["Admin", "Manager", "Developer", "Reporter"]) }).safeParse(request.body);
     if (!parsed.success) throw { status: 400, code: "VALIDATION_ERROR", message: "Invalid role", details: parsed.error.issues };
-    const user = await User.findByIdAndUpdate(request.params.id, { role: parsed.data.role }, { new: true, runValidators: true });
+    const user = await User.findByIdAndUpdate(request.params.id, { role: parsed.data.role }, { returnDocument: "after", runValidators: true });
     if (!user) throw { status: 404, code: "NOT_FOUND", message: "User not found" };
     response.json({ data: publicUser(user) });
   } catch (error) { next(error); }

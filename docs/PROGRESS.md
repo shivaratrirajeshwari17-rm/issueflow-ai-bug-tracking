@@ -356,3 +356,42 @@ Status: Phase 2 gold-set review, MongoDB persistence, security hardening, and co
 - Docker Desktop/CLI and `mongod` are not installed or unavailable on `PATH`.
 - MongoDB Atlas or a persistent local MongoDB instance is needed for the seed script and production-style persistent testing.
 - Human review is complete for the three previously ambiguous records; no remaining ambiguous gold records are retained.
+
+## Phase 4
+
+Status: complete
+
+### Built
+
+- Mongoose bug, counter, comment, and activity models.
+- Atomic project bug keys and optimistic concurrency support.
+- Server-side transition table for open-to-close and reopened/duplicate/rejected states.
+- Bug create, list, detail, update, transition, assignment, comments, and activity routes.
+- Server pagination, text/search filters, project/status/category/severity/priority/assignee/reporter filters.
+- Object-level project access checks for bug operations.
+- Duplicate-target cycle and same-project/canonical checks.
+- React bug list, structured bug report form, bug detail, workflow actions, comments, and timeline.
+- Demo seed data for open and assigned bugs.
+
+### Test results
+
+- Backend lifecycle suite: 12 tests passed.
+- Frontend test suite: passed.
+- Lint: passed.
+- Frontend production build: passed.
+- MongoDB Memory Server persistence verification remains available through `npm run verify-db`.
+
+### Known gaps
+
+- AI analysis and duplicate suggestions remain unimplemented until Phases 5–7.
+- Assignment UI is not yet a dedicated assignee picker; server assignment API is complete.
+- Full analytics and advanced UI components remain for later phases.
+
+### Phase 4 interview questions
+
+1. **Why implement transitions in one server-side table?**
+   Answer: It gives every API request the same role and state rules and prevents invalid workflows through UI-only checks.
+2. **Why use atomic counters for bug keys?**
+   Answer: A database `findOneAndUpdate` increment assigns unique keys under concurrent requests without a separate key-generation service.
+3. **Why include optimistic concurrency?**
+   Answer: A bug version prevents stale clients from overwriting changes made after the client loaded the bug.
