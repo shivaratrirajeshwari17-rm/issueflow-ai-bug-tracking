@@ -403,7 +403,7 @@ Status: retrieval and review workflow implemented; relevance evaluation pending 
 
 ### Validation results
 
-- Backend: 21 tests passed, including MongoDB Memory Server retrieval and duplicate-decision scenarios.
+- Backend: 22 tests passed, including MongoDB Memory Server retrieval and duplicate-decision scenarios.
 - Frontend: 1 test passed; production build passed.
 - AI service and ML: 14 tests passed.
 - Monorepo lint and `git diff --check`: passed.
