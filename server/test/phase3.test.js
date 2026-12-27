@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import crypto from "crypto";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { User } from "../src/models/User.js";
 import { Team } from "../src/models/Team.js";
@@ -14,6 +14,7 @@ import { Bug } from "../src/models/Bug.js";
 import { Comment } from "../src/models/Comment.js";
 import { Activity } from "../src/models/Activity.js";
 import { Counter } from "../src/models/Counter.js";
+import { BugFeature } from "../src/models/BugFeature.js";
 
 let mongo;
 let app;
@@ -25,7 +26,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([User.deleteMany({}), Team.deleteMany({}), Project.deleteMany({}), RefreshToken.deleteMany({}), Bug.deleteMany({}), Comment.deleteMany({}), Activity.deleteMany({}), Counter.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), Team.deleteMany({}), Project.deleteMany({}), RefreshToken.deleteMany({}), Bug.deleteMany({}), Comment.deleteMany({}), Activity.deleteMany({}), Counter.deleteMany({}), BugFeature.deleteMany({})]);
 });
 
 afterAll(async () => {
@@ -296,5 +297,74 @@ describe("bug lifecycle", () => {
     expect(list.body.page).toBe(1);
     expect(list.body.limit).toBe(10);
     expect(list.body.total).toBeGreaterThanOrEqual(1);
+  });
+
+  it("stores real prediction and embedding responses", async () => {
+    const setup = await setupProjectUsers();
+    vi.stubGlobal("fetch", vi.fn(async (_url, options) => {
+      const body = JSON.parse(options.body);
+      if (String(_url).endsWith("/predict")) {
+        return {
+          ok: true,
+          json: async () => ({
+            bug_id: body.bug_id,
+            content_hash: body.content_hash,
+            category: { label: "Authentication", confidence: 0.82 },
+            severity: { label: "major", confidence: 0.74 },
+            priority: { label: "P1", confidence: 1 },
+            model_versions: { category: "phase5-v1", severity: "phase5-v1", priority: "rule-v1" }
+          })
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          bug_id: body.bug_id,
+          content_hash: body.content_hash,
+          embedding: [0.1, 0.2, 0.3],
+          embedding_model: "sentence-transformers/all-MiniLM-L6-v2"
+        })
+      };
+    }));
+    const created = await request(app)
+      .post("/api/v1/bugs")
+      .set("Authorization", auth(setup.sessions.reporter))
+      .send({
+        projectId: setup.project.id,
+        title: "Authentication crash",
+        description: "Invalid authentication causes the application to crash.",
+        environment: { os: "Windows" }
+      });
+    expect(created.status).toBe(201);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const bugId = created.body.data.id || created.body.data._id;
+    const persisted = await Bug.findById(bugId);
+    expect(persisted.ai.status).toBe("succeeded");
+    expect(persisted.category).toBe("Authentication");
+    expect(persisted.severity).toBe("major");
+    const feature = await BugFeature.findOne({ bugId });
+    expect(feature.embedding).toEqual([0.1, 0.2, 0.3]);
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps bug creation successful and records failed AI analysis when FastAPI is unavailable", async () => {
+    const setup = await setupProjectUsers();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("FastAPI unavailable")));
+    const created = await request(app)
+      .post("/api/v1/bugs")
+      .set("Authorization", auth(setup.sessions.reporter))
+      .send({
+        projectId: setup.project.id,
+        title: "AI outage bug",
+        description: "Bug creation must succeed even when analysis is unavailable.",
+        environment: { os: "Windows" }
+      });
+    expect(created.status).toBe(201);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const bugId = created.body.data.id || created.body.data._id;
+    const persisted = await Bug.findById(bugId);
+    expect(persisted.ai.status).toBe("failed");
+    expect(persisted.contentHash).toHaveLength(64);
+    vi.unstubAllGlobals();
   });
 });

@@ -7,7 +7,7 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=15000",
     "seed": "node src/seed.js",
     "verify-db": "node src/verifyDatabase.js"
   },

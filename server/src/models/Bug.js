@@ -28,6 +28,8 @@ const bugSchema = new mongoose.Schema(
     severity: { type: String, enum: ["critical", "major", "moderate", "minor"] },
     priority: { type: String, enum: ["P0", "P1", "P2", "P3"] },
     ai: { type: aiSchema, default: () => ({ status: "pending" }) },
+    contentHash: { type: String, default: "" },
+    analysisRequestId: { type: String, default: "" },
     reporterId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     assigneeId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     duplicateOfId: { type: mongoose.Schema.Types.ObjectId, ref: "Bug", default: null },

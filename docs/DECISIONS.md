@@ -83,3 +83,10 @@
 - **Alternatives:** Map normal directly to moderate or exclude it without reporting effects.
 - **Reason:** The source severity convention is noisy and exclusion materially changes training sample size.
 - **Trade-off:** Excluding normal leaves too little data for a reliable replacement model.
+
+## Phase 6 decision: shared text package
+
+- **Choice:** Put text normalization in a separate `issueflow-text` Python package used by both training and FastAPI.
+- **Alternatives:** Duplicate preprocessing or call an internal HTTP preprocessing endpoint.
+- **Reason:** It prevents training/inference distribution drift and keeps preprocessing part of the offline/online contract.
+- **Trade-off:** The package must be installed in both Python environments and copied into the AI Docker image.

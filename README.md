@@ -70,3 +70,20 @@ Run all comparisons and reports with the project virtual environment:
 .\\.venv\\Scripts\\python.exe ml/src/reliability.py category
 .\\.venv\\Scripts\\python.exe ml/src/reliability.py severity
 ```
+
+## Phase 6 AI service
+
+The FastAPI service loads local generated artifacts from `ml/artifacts` and requires `INTERNAL_KEY`.
+
+```powershell
+$env:INTERNAL_KEY="replace-with-a-long-random-key"
+.\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --app-dir ai-service --host 127.0.0.1 --port 8000
+```
+
+Endpoints:
+
+- `GET /health`
+- `GET /ready`
+- `GET /models`
+- `POST /predict`
+- `POST /embed`

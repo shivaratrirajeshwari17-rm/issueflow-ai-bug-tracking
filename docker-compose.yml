@@ -25,9 +25,11 @@ services:
 
   ai-service:
     build:
-      context: ./ai-service
+      context: .
+      dockerfile: ai-service/Dockerfile
     environment:
       INTERNAL_KEY: ${INTERNAL_KEY:-dev-internal-key}
+      MODEL_ARTIFACT_ROOT: /app/ml/artifacts
     ports:
       - "8000:8000"
 

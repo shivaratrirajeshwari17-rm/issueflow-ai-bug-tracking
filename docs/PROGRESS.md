@@ -357,6 +357,36 @@ Status: Phase 2 gold-set review, MongoDB persistence, security hardening, and co
 - MongoDB Atlas or a persistent local MongoDB instance is needed for the seed script and production-style persistent testing.
 - Human review is complete for the three previously ambiguous records; no remaining ambiguous gold records are retained.
 
+## Phase 6
+
+Status: complete
+
+### Built
+
+- FastAPI Pydantic inference schemas and internal-key authentication.
+- Startup loading for category/severity artifacts and all-MiniLM-L6-v2.
+- Shared `issueflow-text` preprocessing package.
+- Express `/predict` and `/embed` integration with timeout and retry.
+- Bug content hashes and idempotent outdated-result checks.
+- BugFeature embedding persistence.
+- Bug AI pending/succeeded/failed states and re-analysis endpoint.
+- AI suggestion status panel and re-analysis action in the bug detail UI.
+
+### Test results
+
+- FastAPI: 5 tests passed.
+- Express: 14 tests passed.
+- Frontend: 1 test passed.
+- ML: 7 tests passed.
+- Lint: passed.
+- Frontend production build: passed.
+
+### Known gaps
+
+- Clean-clone readiness requires generated or downloaded model artifacts.
+- The AI service still needs Docker and persistent-artifact smoke validation.
+- Priority remains rule-based.
+
 ## Phase 4
 
 Status: complete

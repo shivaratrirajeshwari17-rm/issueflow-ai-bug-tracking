@@ -79,6 +79,15 @@ export default function BugDetailPage() {
       <h1>{bug.key} - {bug.title}</h1>
       {error && <p className="error" role="alert">{error}</p>}
       <p>Status: <strong>{bug.status}</strong></p>
+      <section className="card">
+        <h2>AI suggestion</h2>
+        <p>Status: <strong>{bug.ai?.status || "pending"}</strong></p>
+        {bug.ai?.status === "failed" && <button type="button" onClick={async () => { try { await api.post(`/bugs/${id}/analyze`); await load(); } catch (error) { setError(error.response?.data?.error?.message || "Unable to re-analyze"); } }}>Re-analyze</button>}
+        {bug.ai?.category && <p>Category: {bug.ai.category} ({Math.round((bug.ai.confidences?.category || 0) * 100)}%)</p>}
+        {bug.ai?.severity && <p>Severity: {bug.ai.severity} ({Math.round((bug.ai.confidences?.severity || 0) * 100)}%)</p>}
+        {bug.ai?.priority && <p>Priority: {bug.ai.priority} (rule-based)</p>}
+        {bug.ai?.modelVersions?.category && <p>Model: {bug.ai.modelVersions.category}</p>}
+      </section>
       <p>{bug.description}</p>
       {bug.errorMessage && <pre>{bug.errorMessage}</pre>}
       {actions.map(([status, label]) => <button key={status} type="button" onClick={() => transition(status)}>{label}</button>)}

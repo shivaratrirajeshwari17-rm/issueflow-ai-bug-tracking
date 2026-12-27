@@ -7,6 +7,7 @@ import { User } from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
 import { canAccessProject } from "../services/bugAccess.js";
 import { createBug, getProjectAndTeam, transitionBug } from "../services/bugService.js";
+import { analyzeBug, bugContentHash } from "../services/aiService.js";
 
 const router = Router();
 router.use(requireAuth());
@@ -67,7 +68,11 @@ router.post("/", async (request, response, next) => {
     if (!parsed.success) throw { status: 400, code: "VALIDATION_ERROR", message: "Invalid bug", details: parsed.error.issues };
     if (!(await canAccessProject(request.user, parsed.data.projectId))) throw { status: 403, code: "FORBIDDEN", message: "Project access denied" };
     const bug = await createBug(parsed.data, request.user);
+    bug.contentHash = bugContentHash(bug);
+    bug.ai = { status: "pending" };
+    await bug.save();
     await Activity.create({ bugId: bug.id, actorId: request.user.id, action: "created", to: "open", meta: { key: bug.key } });
+    void analyzeBug(bug, request.requestId).catch(() => undefined);
     response.status(201).json({ data: bug });
   } catch (error) { next(error); }
 });
@@ -125,8 +130,11 @@ router.patch("/:id", async (request, response, next) => {
       updates.status = "duplicate";
     }
     Object.assign(bug, updates);
+    bug.contentHash = bugContentHash(bug);
+    bug.ai = { ...(bug.ai?.toObject?.() || bug.ai || {}), status: "pending" };
     await bug.save();
     await Activity.create({ bugId: bug.id, actorId: request.user.id, action: "updated", meta: updates });
+    void analyzeBug(bug, request.requestId).catch(() => undefined);
     response.json({ data: bug });
   } catch (error) { next(error); }
 });
@@ -161,6 +169,20 @@ router.post("/:id/assign", async (request, response, next) => {
     await bug.save();
     await Activity.create({ bugId: bug.id, actorId: request.user.id, action: "assigned", to: "assigned", meta: { assigneeId: developer.id } });
     response.json({ data: bug });
+  } catch (error) { next(error); }
+});
+
+router.post("/:id/analyze", async (request, response, next) => {
+  try {
+    const bug = await Bug.findById(request.params.id);
+    if (!bug) throw { status: 404, code: "NOT_FOUND", message: "Bug not found" };
+    await ensureBugAccess(request, bug);
+    bug.contentHash = bugContentHash(bug);
+    bug.ai = { ...(bug.ai?.toObject?.() || bug.ai || {}), status: "pending" };
+    await bug.save();
+    const result = await analyzeBug(bug, request.requestId);
+    const updated = await Bug.findById(bug.id);
+    response.json({ data: { analysis: result, bug: updated } });
   } catch (error) { next(error); }
 });
 
