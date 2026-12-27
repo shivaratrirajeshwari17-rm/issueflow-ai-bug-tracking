@@ -18,6 +18,10 @@ export default function NewBugPage() {
   const [projects, setProjects] = useState([]);
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState("");
+  const [similar, setSimilar] = useState([]);
+  const [checked, setChecked] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [similarError, setSimilarError] = useState("");
 
   useEffect(() => {
     api.get("/projects").then((response) => setProjects(response.data.data)).catch((error) => setError(error.response?.data?.error?.message || "Unable to load projects"));
@@ -37,8 +41,35 @@ export default function NewBugPage() {
     }
   }
 
+  async function checkDuplicates() {
+    setChecking(true);
+    setSimilarError("");
+    try {
+      const response = await api.post("/bugs/check-duplicates", {
+        ...form,
+        stepsToReproduce: form.stepsToReproduce.filter((step) => step.trim())
+      });
+      setSimilar(response.data.data);
+      setChecked(true);
+    } catch (requestError) {
+      setSimilarError(requestError.response?.data?.error?.message || "Unable to check similar reports");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   function setField(field, value) {
+    setSimilar([]);
+    setChecked(false);
+    setSimilarError("");
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function setEnvironmentField(field, value) {
+    setSimilar([]);
+    setChecked(false);
+    setSimilarError("");
+    setForm((current) => ({ ...current, environment: { ...current.environment, [field]: value } }));
   }
 
   return (
@@ -62,10 +93,22 @@ export default function NewBugPage() {
           <legend>Environment</legend>
           {["os", "browser", "appVersion"].map((field) => (
             <label key={field}>{field === "appVersion" ? "App version" : field.toUpperCase()}
-              <input value={form.environment[field]} onChange={(event) => setForm((current) => ({ ...current, environment: { ...current.environment, [field]: event.target.value } }))} />
+              <input value={form.environment[field]} onChange={(event) => setEnvironmentField(field, event.target.value)} />
             </label>
           ))}
         </fieldset>
+        <button type="button" onClick={checkDuplicates} disabled={checking || !form.projectId || form.title.trim().length < 3 || form.description.trim().length < 10}>
+          {checking ? "Checking..." : "Check similar reports"}
+        </button>
+        {similarError && <p className="error" role="alert">{similarError}</p>}
+        {similar.length > 0 && <section className="card" aria-label="Similar reports">
+          <h2>Similar reports</h2>
+          {similar.map((item) => <article key={item.bug.id}>
+            <a href={`/bugs/${item.bug.id}`}>{item.bug.key} - {item.bug.title}</a>
+            <p>{item.band === "likely_duplicate" ? "Likely duplicate" : "Related"} · similarity score {Math.round(item.score * 100)}%</p>
+          </article>)}
+        </section>}
+        {checked && similar.length === 0 && <p>No similar reports found.</p>}
         <button type="submit">Submit bug</button>
       </form>
     </main>

@@ -16,6 +16,30 @@ export function bugContentHash(bug) {
   return crypto.createHash("sha256").update(text).digest("hex");
 }
 
+export function extractErrorSignature(errorMessage = "") {
+  const lines = String(errorMessage).split(/\r?\n/);
+  const firstMessage = lines.find((line) => line.trim() && !/^\s*at\s/.test(line)) || "";
+  const exceptionMatch = firstMessage.match(/([A-Za-z_$][\w.$]*(?:Error|Exception|Failure))(?::\s*(.*))?/);
+  const exception = exceptionMatch?.[1] || "";
+  const rawMessage = exceptionMatch?.[2] || firstMessage;
+  const normalize = (value) => value
+    .replace(/["'`][^"'`]*["'`]/g, "<value>")
+    .replace(/\b0x[0-9a-f]+\b/gi, "<hex>")
+    .replace(/\b\d{5,}\b/g, "<n>")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+  const frames = lines
+    .filter((line) => /^\s*at\s/.test(line))
+    .slice(0, 3)
+    .map((line) => normalize(line.replace(/:\d+(?::\d+)?(?=\)?$)/, "")));
+  return {
+    exception: exception.toLowerCase(),
+    message: normalize(rawMessage),
+    frames
+  };
+}
+
 async function postJson(path, body, requestId) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -41,6 +65,31 @@ async function postJson(path, body, requestId) {
     }
   }
   throw lastError;
+}
+
+export async function embedBug(bug, requestId) {
+  return postJson("/embed", {
+    bug_id: String(bug.id || "draft"),
+    content_hash: bugContentHash(bug),
+    title: bug.title,
+    description: bug.description,
+    steps_to_reproduce: bug.stepsToReproduce || []
+  }, requestId);
+}
+
+export async function rankSemantic(queryEmbedding, embeddingModel, features, requestId) {
+  if (!features.length) return [];
+  const response = await postJson("/similar", {
+    embedding_model: embeddingModel,
+    query_embedding: queryEmbedding,
+    candidates: features.map((feature) => ({
+      bug_id: String(feature.bugId),
+      embedding_model: feature.embeddingModel,
+      embedding: feature.embedding
+    })),
+    limit: 20
+  }, requestId);
+  return response.results;
 }
 
 export async function analyzeBug(bug, requestId) {
@@ -93,7 +142,7 @@ export async function analyzeBug(bug, requestId) {
         projectId: bug.projectId,
         embedding: embedding.embedding,
         embeddingModel: embedding.embedding_model,
-        errorSignature: "",
+        errorSignature: extractErrorSignature(bug.errorMessage),
         contentHash
       },
       { upsert: true, returnDocument: "after" }

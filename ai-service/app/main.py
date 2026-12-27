@@ -6,7 +6,16 @@ from pydantic import BaseModel
 
 from app.core.model_registry import registry
 from app.core.preprocess import build_text
-from app.schemas import EmbedRequest, EmbedResponse, PredictRequest, PredictResponse, TaskPrediction
+from app.core.similarity import rank_similar
+from app.schemas import (
+    EmbedRequest,
+    EmbedResponse,
+    PredictRequest,
+    PredictResponse,
+    SimilarRequest,
+    SimilarResponse,
+    TaskPrediction,
+)
 
 
 @asynccontextmanager
@@ -103,4 +112,17 @@ def embed(request: EmbedRequest, x_internal_key: str = Header(default=None)):
         "content_hash": request.content_hash,
         "embedding": [float(value) for value in embedding],
         "embedding_model": "sentence-transformers/all-MiniLM-L6-v2"
+    }
+
+
+@app.post("/similar", response_model=SimilarResponse)
+def similar(request: SimilarRequest, x_internal_key: str = Header(default=None)):
+    require_internal_key(x_internal_key)
+    return {
+        "results": rank_similar(
+            request.query_embedding,
+            request.candidates,
+            request.embedding_model,
+            request.limit,
+        )
     }

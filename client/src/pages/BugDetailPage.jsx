@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../context/useAuth";
 
@@ -9,8 +9,20 @@ export default function BugDetailPage() {
   const [bug, setBug] = useState(null);
   const [comments, setComments] = useState([]);
   const [activities, setActivities] = useState([]);
+  const [similar, setSimilar] = useState([]);
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
+  const [similarError, setSimilarError] = useState("");
+
+  async function loadSimilar() {
+    try {
+      const response = await api.get(`/bugs/${id}/similar`);
+      setSimilar(response.data.data);
+      setSimilarError("");
+    } catch (requestError) {
+      setSimilarError(requestError.response?.data?.error?.message || "Unable to load similar reports");
+    }
+  }
 
   async function load() {
     try {
@@ -22,6 +34,7 @@ export default function BugDetailPage() {
       setBug(bugResponse.data.data);
       setComments(commentsResponse.data.data);
       setActivities(activitiesResponse.data.data);
+      await loadSimilar();
     } catch (error) {
       setError(error.response?.data?.error?.message || "Unable to load bug");
     }
@@ -38,6 +51,11 @@ export default function BugDetailPage() {
       setBug(bugResponse.data.data);
       setComments(commentsResponse.data.data);
       setActivities(activitiesResponse.data.data);
+      api.get(`/bugs/${id}/similar`).then((similarResponse) => {
+        if (active) setSimilar(similarResponse.data.data);
+      }).catch((requestError) => {
+        if (active) setSimilarError(requestError.response?.data?.error?.message || "Unable to load similar reports");
+      });
     }).catch((error) => {
       if (active) setError(error.response?.data?.error?.message || "Unable to load bug");
     });
@@ -61,6 +79,15 @@ export default function BugDetailPage() {
       await load();
     } catch (error) {
       setError(error.response?.data?.error?.message || "Unable to add comment");
+    }
+  }
+
+  async function decideDuplicate(candidateId, decision) {
+    try {
+      await api.post(`/bugs/${id}/duplicate-decision`, { candidateId, decision });
+      await load();
+    } catch (requestError) {
+      setError(requestError.response?.data?.error?.message || "Unable to save duplicate decision");
     }
   }
 
@@ -91,6 +118,23 @@ export default function BugDetailPage() {
       <p>{bug.description}</p>
       {bug.errorMessage && <pre>{bug.errorMessage}</pre>}
       {actions.map(([status, label]) => <button key={status} type="button" onClick={() => transition(status)}>{label}</button>)}
+      <section className="card" aria-label="Similar reports">
+        <h2>Similar reports</h2>
+        <p>Similarity scores are retrieval signals, not probabilities.</p>
+        {similarError && <p className="error" role="alert">{similarError}</p>}
+        {similar.map((item) => <article key={item.bug.id}>
+          <Link to={`/bugs/${item.bug.id}`}>{item.bug.key} - {item.bug.title}</Link>
+          <p>{item.band === "likely_duplicate" ? "Likely duplicate" : "Related"} · similarity score {Math.round(item.score * 100)}%</p>
+          <p>Semantic: {Math.round(item.scores.semantic * 100)}% · Lexical: {Math.round(item.scores.lexical * 100)}%</p>
+          {item.sharedErrorTerms.length > 0 && <p>Shared error terms: {item.sharedErrorTerms.join(", ")}</p>}
+          {item.reviewDecision && <p>Previously reviewed: {item.reviewDecision === "duplicate" ? "duplicate" : "not a duplicate"}</p>}
+          {["Admin", "Manager"].includes(user.role) && !["duplicate", "rejected"].includes(bug.status) && <div>
+            <button type="button" onClick={() => decideDuplicate(item.bug.id, "duplicate")}>Mark duplicate</button>
+            <button type="button" onClick={() => decideDuplicate(item.bug.id, "not_duplicate")}>Not a duplicate</button>
+          </div>}
+        </article>)}
+        {!similarError && similar.length === 0 && <p>No similar reports found.</p>}
+      </section>
       <section>
         <h2>Comments</h2>
         {comments.map((item) => <article key={item.id || item._id}><strong>{item.authorId?.name || "User"}</strong><p>{item.body}</p></article>)}

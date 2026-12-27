@@ -38,3 +38,25 @@ class EmbedResponse(BaseModel):
     embedding: list[float]
     embedding_model: str
 
+
+class SimilarCandidate(BaseModel):
+    bug_id: str
+    embedding_model: str
+    embedding: list[float] = Field(min_length=384, max_length=384)
+
+
+class SimilarRequest(BaseModel):
+    embedding_model: str
+    query_embedding: list[float] = Field(min_length=384, max_length=384)
+    candidates: list[SimilarCandidate] = Field(max_length=10000)
+    limit: int = Field(default=20, ge=1, le=100)
+
+
+class SimilarResult(BaseModel):
+    bug_id: str
+    semantic_similarity: float
+
+
+class SimilarResponse(BaseModel):
+    results: list[SimilarResult]
+

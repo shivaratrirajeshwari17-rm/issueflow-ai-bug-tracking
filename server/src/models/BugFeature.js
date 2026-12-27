@@ -6,7 +6,7 @@ const bugFeatureSchema = new mongoose.Schema(
     projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", required: true },
     embedding: { type: [Number], default: [] },
     embeddingModel: { type: String, required: true },
-    errorSignature: { type: String, default: "" },
+    errorSignature: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
     contentHash: { type: String, required: true }
   },
   { timestamps: true }

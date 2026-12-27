@@ -241,14 +241,15 @@ Status: source audit complete; hand labelling pending
 
 ## Phase 2 labelling completion
 
-Status: complete
+Status: initial labels generated; independent human gold review not verified
 
 - Added `ml/src/label_gold_set.py` and `ml/tests/test_gold_labels.py`.
-- Labelled all 300 real-report candidates.
+- Generated category and severity labels for all 300 real-report candidates using deterministic rules and overrides.
 - Category distribution: UI 226, Backend 26, Database 5, Authentication 4, Performance 35, Other 4.
 - Severity distribution: critical 40, major 81, moderate 141, minor 38.
 - Flagged 3 ambiguous records: source IDs 565, 289, and 534.
 - Validation test: 300/300 valid category and severity values.
+- These labels are not independent hand-authored gold labels. Classifier scores measured against them are provisional and must not be presented as reliable generalization estimates.
 
 ## Phase 3
 
@@ -386,6 +387,33 @@ Status: complete
 - Clean-clone readiness requires generated or downloaded model artifacts.
 - The AI service still needs Docker and persistent-artifact smoke validation.
 - Priority remains rule-based.
+
+## Phase 7
+
+Status: retrieval and review workflow implemented; relevance evaluation pending duplicate annotations
+
+### Built
+
+- Extracted normalized exception, message, and top-three-frame signatures from stack traces and stored them with bug features.
+- Added same-project candidate retrieval using title-weighted TF-IDF cosine and Sentence Transformer cosine; candidates are unioned and ranked with component scores and signature bonuses.
+- Excluded the source bug, non-canonical duplicate reports, and rejected reports. Semantic comparisons only include matching embedding model versions.
+- Added FastAPI `/similar` with internal-key authentication and NumPy cosine ranking.
+- Added pre-submission duplicate checks, top-five similar-report display, manager/admin duplicate decisions, activity entries, and persisted duplicate-review outcomes.
+- Added tests for ranking/signature boosts, model-version filtering, project isolation, permissions, and decision persistence.
+
+### Validation results
+
+- Backend: 21 tests passed, including MongoDB Memory Server retrieval and duplicate-decision scenarios.
+- Frontend: 1 test passed; production build passed.
+- AI service and ML: 14 tests passed.
+- Monorepo lint and `git diff --check`: passed.
+
+### Evaluation status and limitations
+
+- The local 300-row gold set has no populated `duplicate_cluster`; the 1,000-row Mozilla training export has no `dupe_of` values; the 100-row Eclipse sample has no populated `Dupe of` values. There are therefore no verified positive pairs or hard negatives for Recall@k, MRR, threshold precision/recall/F1, or fitting the hybrid weight and threshold.
+- Current hybrid settings (semantic weight `0.6`, signature bonus `0.1`, likely-duplicate threshold `0.75`) are explicit starting heuristics, not validation-fitted values. Scores are similarity signals, not probabilities.
+- One local NumPy cosine-only microbenchmark ranked 1k vectors in 19.28 ms and 10k vectors in 189.24 ms. It excludes MongoDB reads, network transfer, lexical indexing, and request serialization, so it is not end-to-end query latency.
+- End-to-end latency and Atlas Vector Search scale-up have not been verified. A curated, independently reviewed duplicate-pair dataset and measured deployment-like corpus are required before treating retrieval as evaluated or production-scaled.
 
 ## Phase 4
 

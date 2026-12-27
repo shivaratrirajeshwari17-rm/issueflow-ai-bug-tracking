@@ -1,13 +1,16 @@
 import { Router } from "express";
 import { z } from "zod";
 import { Bug } from "../models/Bug.js";
+import mongoose from "mongoose";
 import { Comment } from "../models/Comment.js";
 import { Activity } from "../models/Activity.js";
 import { User } from "../models/User.js";
+import { DuplicateDecision } from "../models/DuplicateDecision.js";
 import { requireAuth } from "../middleware/auth.js";
 import { canAccessProject } from "../services/bugAccess.js";
 import { createBug, getProjectAndTeam, transitionBug } from "../services/bugService.js";
 import { analyzeBug, bugContentHash } from "../services/aiService.js";
+import { similarBugsForDraft, similarBugsForStoredBug } from "../services/duplicateService.js";
 
 const router = Router();
 router.use(requireAuth());
@@ -31,6 +34,16 @@ async function ensureBugAccess(request, bug) {
     throw { status: 403, code: "FORBIDDEN", message: "Bug access denied" };
   }
 }
+
+router.post("/check-duplicates", async (request, response, next) => {
+  try {
+    const parsed = bugInputSchema.safeParse(request.body);
+    if (!parsed.success) throw { status: 400, code: "VALIDATION_ERROR", message: "Invalid bug", details: parsed.error.issues };
+    if (!(await canAccessProject(request.user, parsed.data.projectId))) throw { status: 403, code: "FORBIDDEN", message: "Project access denied" };
+    const data = await similarBugsForDraft(parsed.data, request.requestId);
+    response.json({ data, scoreType: "similarity_not_probability" });
+  } catch (error) { next(error); }
+});
 
 router.get("/", async (request, response, next) => {
   try {
@@ -83,6 +96,57 @@ router.get("/:id", async (request, response, next) => {
     if (!bug) throw { status: 404, code: "NOT_FOUND", message: "Bug not found" };
     await ensureBugAccess(request, bug);
     response.json({ data: bug });
+  } catch (error) { next(error); }
+});
+
+router.get("/:id/similar", async (request, response, next) => {
+  try {
+    const bug = await Bug.findById(request.params.id);
+    if (!bug) throw { status: 404, code: "NOT_FOUND", message: "Bug not found" };
+    await ensureBugAccess(request, bug);
+    const data = await similarBugsForStoredBug(bug, request.requestId);
+    response.json({ data, scoreType: "similarity_not_probability" });
+  } catch (error) { next(error); }
+});
+
+router.post("/:id/duplicate-decision", async (request, response, next) => {
+  try {
+    if (!["Admin", "Manager"].includes(request.user.role)) throw { status: 403, code: "FORBIDDEN", message: "Only managers and admins can review duplicates" };
+    const parsed = z.object({
+      candidateId: z.string().refine(mongoose.isValidObjectId, "Invalid candidate ID"),
+      decision: z.enum(["duplicate", "not_duplicate"])
+    }).safeParse(request.body);
+    if (!parsed.success) throw { status: 400, code: "VALIDATION_ERROR", message: "Invalid duplicate decision", details: parsed.error.issues };
+    const bug = await Bug.findById(request.params.id);
+    if (!bug) throw { status: 404, code: "NOT_FOUND", message: "Bug not found" };
+    await ensureBugAccess(request, bug);
+    const candidate = await Bug.findById(parsed.data.candidateId);
+    if (!candidate) throw { status: 404, code: "NOT_FOUND", message: "Candidate bug not found" };
+    await ensureBugAccess(request, candidate);
+    if (bug.id === candidate.id || String(bug.projectId) !== String(candidate.projectId) ||
+      candidate.status === "duplicate" || candidate.status === "rejected") {
+      throw { status: 400, code: "INVALID_DUPLICATE", message: "Candidate must be a different canonical bug in the same project" };
+    }
+    if (bug.status === "duplicate" || bug.status === "rejected") {
+      throw { status: 409, code: "INVALID_DUPLICATE", message: "This bug cannot receive a duplicate decision" };
+    }
+    const decision = await DuplicateDecision.findOneAndUpdate(
+      { sourceBugId: bug.id, candidateBugId: candidate.id },
+      { $set: { decision: parsed.data.decision, reviewerId: request.user.id } },
+      { upsert: true, returnDocument: "after", runValidators: true }
+    );
+    if (parsed.data.decision === "duplicate") {
+      bug.duplicateOfId = candidate.id;
+      bug.status = "duplicate";
+      await bug.save();
+    }
+    await Activity.create({
+      bugId: bug.id,
+      actorId: request.user.id,
+      action: parsed.data.decision === "duplicate" ? "duplicate_confirmed" : "duplicate_rejected",
+      meta: { candidateBugId: candidate.id, candidateKey: candidate.key }
+    });
+    response.json({ data: { decision, bug } });
   } catch (error) { next(error); }
 });
 
