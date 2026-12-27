@@ -1,89 +1,177 @@
 # IssueFlow
 
-IssueFlow is an AI-powered bug-tracking, classification, duplicate-detection, and developer-recommendation portfolio project.
+IssueFlow is a bug-tracking application with AI-assisted category and severity suggestions and within-project duplicate retrieval. AI output is advisory; people retain control of bug status and duplicate decisions.
 
-The repository is organized as a monorepo:
+> **Project status:** Core workflows and duplicate retrieval through Phase 7 are implemented. Duplicate-retrieval evaluation is not complete because the available data has no verified duplicate pairs. Roadmap Phases 8-11 are not yet implemented; see [Progress](docs/PROGRESS.md).
+
+## Features implemented
+
+- Account registration, login, refresh/logout, role-based access, teams, and projects.
+- Bug reporting, filtering/search, assignment, workflow transitions, comments, and activity history.
+- AI-suggested category and severity, plus a transparent rule-based priority suggestion.
+- Pre-submission similar-report checks; bug-detail similarity results with lexical, semantic, and error-signature components.
+- Manager/admin duplicate decisions with persisted review records.
+- Separate React client, Express API, FastAPI inference service, and offline ML code.
+
+Developer recommendations, analytics, a live deployment, and the remaining roadmap work are not implemented. There is no live demo, published demo account, or screenshot set at this time.
+
+## Architecture and stack
 
 ```text
-client/      React and Vite frontend
-server/      Express API
-ai-service/  FastAPI inference service
-ml/          Offline training and evaluation
-docs/        Specifications and project documentation
+React + Vite client
+        | /api/v1
+        v
+Express + Mongoose API ------ MongoDB
+        |
+        | internal-key protected prediction, embedding, similarity requests
+        v
+FastAPI + scikit-learn + Sentence Transformers
+
+ml/ contains offline training, evaluation, and data-processing code.
 ```
 
-## Phase 1 status
-
-Phase 1 establishes the scaffold, health checks, lint/test/build configuration, and CI. Application behavior is implemented in later phases.
+- JavaScript: React 19, Vite 8, Express 5, Mongoose 9.
+- Python: FastAPI, scikit-learn, NumPy, Sentence Transformers.
+- Local development defaults: client `5173`, Express `4000`, FastAPI `8000`, MongoDB `27017`.
 
 ## Prerequisites
 
-- Node.js 24 LTS
-- npm 11
-- Python 3.14
-- MongoDB for later application phases
-- Docker Desktop is optional for Phase 1
+- Node.js 24 or newer and npm 11 or newer.
+- Python 3.14.
+- A reachable MongoDB instance for persistent application use. Docker Compose can start MongoDB locally.
+- Model artifacts and their source data for a ready FastAPI inference service; these are not included in Git.
 
-## Install
+## Local setup
+
+From the repository root in PowerShell:
 
 ```powershell
 npm install
 python -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
-python -m pip install -e .\\ai-service
-python -m pip install -e .\\ml
+.\.venv\Scripts\python.exe -m pip install -e .\ai-service
+.\.venv\Scripts\python.exe -m pip install -e .\ml
 ```
 
-## Run
+Start MongoDB with Docker Compose, or configure `MONGODB_URI` to point to an existing instance:
 
 ```powershell
-npm run dev
-uvicorn app.main:app --app-dir ai-service --host 127.0.0.1 --port 8000 --reload
+docker compose up -d mongodb
 ```
 
-## Environment
-
-Copy `.env.example` to `.env` and replace placeholder secrets. Never commit `.env`.
-
-## MongoDB verification
-
-MongoDB is required for persistent application startup:
-
-- Local Docker: run `docker compose up mongodb`
-- Existing MongoDB: set `MONGODB_URI`
-- Temporary isolated verification: `npm run verify-db --workspace @issueflow/server`
-
-The temporary verification uses `mongodb-memory-server` and does not replace a persistent MongoDB instance.
-
-## Phase 5 training
-
-Run all comparisons and reports with the project virtual environment:
+For local development, set the relevant process environment variables in the terminals that run the services. The Express internal key and FastAPI internal key must match:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe ml/src/train_evaluate.py category
-.\\.venv\\Scripts\\python.exe ml/src/train_evaluate.py severity
-.\\.venv\\Scripts\\python.exe ml/src/train_evaluate.py severity --exclude-normal
-.\\.venv\\Scripts\\python.exe ml/src/evaluate_embeddings.py category
-.\\.venv\\Scripts\\python.exe ml/src/evaluate_embeddings.py severity
-.\\.venv\\Scripts\\python.exe ml/src/choose_threshold.py category
-.\\.venv\\Scripts\\python.exe ml/src/choose_threshold.py severity
-.\\.venv\\Scripts\\python.exe ml/src/reliability.py category
-.\\.venv\\Scripts\\python.exe ml/src/reliability.py severity
+$env:NODE_ENV = "development"
+$env:MONGODB_URI = "mongodb://127.0.0.1:27017/issueflow"
+$env:CLIENT_ORIGIN = "http://127.0.0.1:5173"
+$env:AI_SERVICE_URL = "http://127.0.0.1:8000"
+$env:INTERNAL_API_KEY = "local-development-key"
+$env:INTERNAL_KEY = $env:INTERNAL_API_KEY
+$env:JWT_ACCESS_SECRET = "replace-with-a-long-local-access-secret"
+$env:JWT_REFRESH_SECRET = "replace-with-a-different-long-local-refresh-secret"
 ```
 
-## Phase 6 AI service
-
-The FastAPI service loads local generated artifacts from `ml/artifacts` and requires `INTERNAL_KEY`.
+Run each service in its own terminal:
 
 ```powershell
-$env:INTERNAL_KEY="replace-with-a-long-random-key"
-.\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --app-dir ai-service --host 127.0.0.1 --port 8000
+npm run dev --workspace=@issueflow/server
 ```
 
-Endpoints:
+```powershell
+$env:INTERNAL_KEY = $env:INTERNAL_API_KEY
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir ai-service --host 127.0.0.1 --port 8000 --reload
+```
 
-- `GET /health`
-- `GET /ready`
-- `GET /models`
-- `POST /predict`
-- `POST /embed`
+```powershell
+npm run dev --workspace=@issueflow/client
+```
+
+Open `http://127.0.0.1:5173`. The client proxies `/api` requests to Express. FastAPI's interactive API page is at `http://127.0.0.1:8000/docs` when the service is running.
+
+[`.env.example`](.env.example) lists the Compose environment variables. Copy it to `.env` for Compose variable substitution, replace development placeholders, and never commit `.env`. For direct local processes, set variables in the process environment as shown above; the application does not load `.env` itself.
+
+### MongoDB verification
+
+```powershell
+npm run verify-db --workspace=@issueflow/server
+```
+
+This command uses a temporary MongoDB Memory Server and verifies test persistence; it is not a persistent local or hosted database.
+
+## Model data and artifacts
+
+Raw issue data, the gold-set CSV, and trained model artifacts are excluded from Git. A clean clone therefore cannot train or serve predictions until the required data and artifacts are supplied locally. Follow [the data audit](docs/DATA_AUDIT.md), [the ML data directory instructions](ml/data/README.md), and [the model card](docs/MODEL_CARD.md); verify source terms before reusing data.
+
+The AI service expects these files under `ml/artifacts` by default:
+
+- `category-with-normal-model.joblib`
+- `severity-with-normal-model.joblib`
+
+It also loads `all-MiniLM-L6-v2`. Until the required artifacts and embedding model are available, `/ready` may return `503` and AI inference is unavailable. Bug creation is designed to remain usable when the AI service fails.
+
+Once local source data and the labelled CSV are available, the main training/evaluation commands are:
+
+```powershell
+.\.venv\Scripts\python.exe ml/src/train_evaluate.py category
+.\.venv\Scripts\python.exe ml/src/train_evaluate.py severity
+.\.venv\Scripts\python.exe ml/src/train_evaluate.py severity --exclude-normal
+.\.venv\Scripts\python.exe ml/src/evaluate_embeddings.py category
+.\.venv\Scripts\python.exe ml/src/evaluate_embeddings.py severity
+```
+
+Additional threshold and reliability commands, results, and caveats are documented in [Phase 5 results](docs/PHASE5_RESULTS.md).
+
+## API overview
+
+All Express routes use `/api/v1`. Implemented route areas include:
+
+- Authentication: `/auth`
+- Users: `/users`
+- Teams and projects: `/teams`, `/projects`
+- Bugs and collaboration: `/bugs`, `/bugs/:id/comments`, `/bugs/:id/activity`
+- Duplicate retrieval and decisions: `/bugs/check-duplicates`, `/bugs/:id/similar`, `/bugs/:id/duplicate-decision`
+- Health/readiness: `/health`, `/ready`
+
+FastAPI exposes `/health`, `/ready`, `/models`, `/predict`, `/embed`, and internal `/similar`. Internal inference and similarity endpoints require `X-Internal-Key`. The Express API does not yet have a standalone generated OpenAPI reference; the route inventory is in the [master specification](docs/MASTER_SPEC.md).
+
+## Evaluation and known limitations
+
+### Classification
+
+The historical Phase 5 report records category test macro-F1 `0.358904` and severity test macro-F1 `0.310516` for the validation-selected TF-IDF models. The embedding severity comparison reported test macro-F1 `0.415410`.
+
+**Treat these values as provisional, not independent gold-set performance.** The 300 category/severity labels were generated by deterministic rules and overrides, not independently hand-labelled. The class distribution is highly imbalanced, and [the progress record](docs/PROGRESS.md) documents this qualification.
+
+### Duplicate detection
+
+The initial hybrid uses semantic weight `0.6`, signature bonus `0.1`, and a likely-duplicate threshold of `0.75`; these are heuristics, not values fitted on validation data. No verified duplicate clusters or duplicate-of links are present in the available gold/training samples, so Recall@k, MRR, and threshold precision/recall/F1 are not available.
+
+A local NumPy cosine-only microbenchmark measured `19.28 ms` for 1k vectors and `189.24 ms` for 10k vectors. It excludes database access, network transfer, lexical scoring, and request serialization, and should not be read as end-to-end query latency. See [Phase 7 progress and limitations](docs/PROGRESS.md).
+
+### Other limitations
+
+- Persistent MongoDB, Docker-based full-stack startup, clean-clone model setup, and production deployment have not been verified.
+- The model and raw-data files are local-only; a reproducible artifact/data distribution workflow remains needed.
+- Phases 8-11 (recommendations, analytics/polish, final security/documentation work, and deployment) remain.
+- No project-level `LICENSE` file is present. Do not assume the repository code is licensed for redistribution. Dataset terms and attribution are tracked separately in [the data audit](docs/DATA_AUDIT.md).
+
+## Tests and builds
+
+```powershell
+npm run lint
+npm run test
+npm run build
+.\.venv\Scripts\python.exe -m pytest ai-service\tests ml\tests
+```
+
+At the last Phase 7 validation, the backend had 22 passing tests, the frontend had 1, and the AI-service/ML suites had 14. Lint and the frontend production build passed. See [the progress log](docs/PROGRESS.md) for phase-specific validation.
+
+## Documentation
+
+- [Master specification](docs/MASTER_SPEC.md)
+- [Progress and remaining work](docs/PROGRESS.md)
+- [Architecture decisions](docs/DECISIONS.md)
+- [Data audit](docs/DATA_AUDIT.md)
+- [Model card](docs/MODEL_CARD.md)
+- [Phase 5 results](docs/PHASE5_RESULTS.md)
+- [Phase 6 results](docs/PHASE6_RESULTS.md)
